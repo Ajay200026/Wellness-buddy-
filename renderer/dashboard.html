@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+<title>Wellness Buddy</title>
+<link rel="stylesheet" href="dashboard.css" />
+</head>
+<body>
+<header>
+  <div class="brand"><img src="../assets/icon.png" alt="" /> Wellness Buddy <span>water · stretch · eyes · walk · posture</span></div>
+  <div class="status">
+    <span id="statusText" class="pill">Active</span>
+    <select id="pauseSel" aria-label="Pause reminders">
+      <option value="">Pause…</option>
+      <option value="30">30 min</option>
+      <option value="60">1 hour</option>
+      <option value="120">2 hours</option>
+    </select>
+    <button id="resumeBtn" hidden>Resume</button>
+  </div>
+</header>
+
+<nav>
+  <button class="tab active" data-tab="today">Today</button>
+  <button class="tab" data-tab="settings">Settings</button>
+</nav>
+
+<main>
+  <section id="tab-today" class="tabpane active">
+    <div class="grid">
+      <div class="panel water">
+        <h2>Water today</h2>
+        <div class="ringwrap">
+          <svg viewBox="0 0 120 120" class="bigring">
+            <circle cx="60" cy="60" r="52" class="track" />
+            <circle cx="60" cy="60" r="52" class="bar" id="waterBar" />
+          </svg>
+          <div class="ringlabel"><b id="waterMl">0</b><span id="waterGoal">of 2000 ml</span></div>
+        </div>
+        <div class="quick">
+          <button class="primary" id="addGlass">+ Glass</button>
+          <button id="addBottle">+ Bottle</button>
+          <input type="number" id="customMl" min="10" max="2000" step="10" placeholder="ml" />
+          <button id="addCustom">Add</button>
+        </div>
+        <button class="link" id="undo">Undo last drink</button>
+        <ul class="log" id="log"></ul>
+      </div>
+
+      <div class="col">
+        <div class="panel">
+          <h2>Next reminders</h2>
+          <div class="next" id="next"></div>
+          <p class="hint" id="hoursHint"></p>
+        </div>
+
+        <div class="panel stats" id="stats"></div>
+
+        <div class="panel">
+          <h2>Last 7 days</h2>
+          <div class="week" id="week"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-settings" class="tabpane">
+    <form id="settingsForm" class="panel settings">
+      <fieldset>
+        <legend>Water</legend>
+        <label>Daily goal (ml) <input type="number" name="dailyGoalMl" min="500" max="6000" step="50" /></label>
+        <label>Glass size (ml) <input type="number" name="glassMl" min="50" max="1000" step="10" /></label>
+        <label>Bottle size (ml) <input type="number" name="bottleMl" min="100" max="2000" step="50" /></label>
+        <label>Remind every (min) <input type="number" name="waterEveryMin" min="5" max="240" /></label>
+        <label class="chk"><input type="checkbox" name="enabled.water" /> Water reminders on</label>
+      </fieldset>
+      <fieldset>
+        <legend>Breaks (minutes between reminders)</legend>
+        <label>🧘 Stretch every <input type="number" name="stretchEveryMin" min="10" max="240" /></label>
+        <label class="chk"><input type="checkbox" name="enabled.stretch" /> Stretch reminders on</label>
+        <label>👀 Eye break every <input type="number" name="eyesEveryMin" min="5" max="120" /></label>
+        <label class="chk"><input type="checkbox" name="enabled.eyes" /> Eye reminders on</label>
+        <label>🚶 Walk every <input type="number" name="walkEveryMin" min="15" max="240" /></label>
+        <label class="chk"><input type="checkbox" name="enabled.walk" /> Walk reminders on</label>
+        <label>🪑 Posture check every <input type="number" name="postureEveryMin" min="10" max="240" /></label>
+        <label class="chk"><input type="checkbox" name="enabled.posture" /> Posture reminders on</label>
+        <label>Snooze length <input type="number" name="snoozeMin" min="1" max="60" /></label>
+      </fieldset>
+      <fieldset>
+        <legend>Work hours</legend>
+        <label>Start <input type="time" name="workStart" /></label>
+        <label>End <input type="time" name="workEnd" /></label>
+        <label class="chk"><input type="checkbox" name="workdaysOnly" /> Weekdays only</label>
+        <label>Away time that counts as a break (min) <input type="number" name="idleResetMin" min="1" max="60" /></label>
+      </fieldset>
+      <fieldset>
+        <legend>General</legend>
+        <label class="chk"><input type="checkbox" name="showBuddy" /> Robot sits on my taskbar between reminders</label>
+        <label class="chk"><input type="checkbox" name="sound" /> Play a soft chime</label>
+        <label class="chk"><input type="checkbox" name="launchAtLogin" /> Start with my computer (Windows/macOS)</label>
+      </fieldset>
+      <div class="formfoot">
+        <span id="saved" class="saved"></span>
+        <button type="submit" class="primary">Save settings</button>
+      </div>
+      <p class="hint">Suggested intake is about 2.0 L total water a day for women and 2.5 L for men (EFSA). Roughly 80% of that comes from drinks. Hot weather, exercise and air-conditioning raise it. Talk to a doctor if you have kidney or heart conditions.</p>
+    </form>
+  </section>
+</main>
+<script src="dashboard.js"></script>
+</body>
+</html>

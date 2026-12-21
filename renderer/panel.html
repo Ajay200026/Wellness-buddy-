@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+<title>Wellness Buddy</title>
+<link rel="stylesheet" href="panel.css" />
+</head>
+<body>
+<div class="panel">
+  <header>
+    <svg class="logo" viewBox="0 0 64 52" aria-hidden="true">
+      <path d="M8 26 C8 2 56 2 56 26" stroke="#3a4357" stroke-width="4" fill="none" />
+      <rect x="6" y="6" width="52" height="44" rx="21" fill="#f2f5f9" />
+      <ellipse cx="7" cy="28" rx="6" ry="9" fill="#e6ebf2" stroke="#4fe3ff" stroke-width="2" />
+      <ellipse cx="57" cy="28" rx="6" ry="9" fill="#e6ebf2" stroke="#4fe3ff" stroke-width="2" />
+      <rect x="13" y="15" width="38" height="28" rx="12" fill="#121a2b" />
+      <path d="M21 31 q4 -6 8 0 M35 31 q4 -6 8 0" stroke="#5ff0ff" stroke-width="2.6" fill="none" stroke-linecap="round" />
+    </svg>
+    <h1>Wellness Buddy</h1>
+    <button class="icon" id="gear" title="Settings">⚙</button>
+    <button class="icon" id="min" title="Close">–</button>
+  </header>
+
+  <div class="water">
+    <div class="wtop"><span>💧 Today</span><b id="wText">0 / 2000 ml</b></div>
+    <div class="wbar"><div id="wFill"></div></div>
+    <div class="wbtns">
+      <button id="addGlass">+ Glass</button>
+      <button id="addBottle">+ Bottle</button>
+      <button id="undo" class="ghost" title="Undo last drink">↶</button>
+    </div>
+  </div>
+
+  <div class="rows" id="rows"></div>
+
+  <footer>
+    <span id="next" class="next"></span>
+    <button id="dashBtn" title="Open the dashboard">📊 Dashboard</button>
+    <button id="pauseBtn">Pause 1h</button>
+  </footer>
+</div>
+<script src="panel.js"></script>
+</body>
+</html>

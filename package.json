@@ -1,0 +1,80 @@
+{
+  "name": "sipbreak",
+  "productName": "Wellness Buddy",
+  "version": "1.2.0",
+  "description": "Desktop robot buddy that sits on your taskbar and reminds you to drink water, stretch, rest your eyes, walk and fix your posture",
+  "main": "src/main.js",
+  "author": {
+    "name": "SipBreak",
+    "email": "hello@example.com"
+  },
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node scripts/test-logic.js",
+    "dist:linux": "electron-builder --linux AppImage deb",
+    "dist:win": "electron-builder --win nsis zip --x64",
+    "dist:mac": "electron-builder --mac dmg zip --x64 --arm64"
+  },
+  "build": {
+    "appId": "app.wellnessbuddy.desktop",
+    "productName": "Wellness Buddy",
+    "files": [
+      "src/**",
+      "renderer/**",
+      "assets/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "linux": {
+      "icon": "assets/icon.png",
+      "category": "Utility",
+      "maintainer": "Wellness Buddy <hello@example.com>",
+      "executableName": "wellness-buddy",
+      "artifactName": "WellnessBuddy-linux-${arch}.${ext}"
+    },
+    "win": {
+      "icon": "assets/icon.png",
+      "target": [
+        "nsis",
+        "zip"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Wellness Buddy",
+      "artifactName": "WellnessBuddy-Setup.${ext}"
+    },
+    "mac": {
+      "icon": "assets/icon.png",
+      "category": "public.app-category.healthcare-fitness",
+      "identity": null,
+      "hardenedRuntime": false,
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "artifactName": "WellnessBuddy-mac-${arch}.${ext}",
+      "extendInfo": {
+        "LSUIElement": true
+      }
+    },
+    "dmg": {
+      "artifactName": "WellnessBuddy-mac-${arch}.${ext}"
+    },
+    "zip": {
+      "artifactName": "WellnessBuddy-${os}-${arch}-portable.${ext}"
+    },
+    "publish": null
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "homepage": "https://example.com/sipbreak"
+}

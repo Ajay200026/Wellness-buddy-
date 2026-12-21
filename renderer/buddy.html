@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+<title>Wellness Buddy</title>
+<link rel="stylesheet" href="buddy.css" />
+</head>
+<body class="idle">
+<div class="wrap" id="wrap">
+  <!-- hover tooltip while idle -->
+  <div class="tip" id="tip"><b id="tipWater">💧 0 / 2000 ml</b><span id="tipNext">Next: water in 45 min</span></div>
+
+  <!-- speech bubble while a reminder is showing -->
+  <div class="bubble hit" id="bubble" role="dialog" aria-live="polite">
+    <button class="close" id="btnClose" title="Skip this one" aria-label="Skip">×</button>
+    <div class="btitle"><span id="bIcon">💧</span> <span id="bTitle">Hydration Break!</span></div>
+    <div class="bmsg" id="bMsg">Time to drink some water and stay refreshed!</div>
+    <div class="bextra" id="bExtra"></div>
+    <div class="bactions">
+      <button class="done" id="btnDone"><span class="chk">✓</span> <span id="doneLbl">Done</span></button>
+      <button class="later" id="btnLater">⏰&nbsp;<span>Remind in <span id="snoozeMin">10</span> min</span></button>
+    </div>
+  </div>
+
+  <div class="robot hit" id="robotBox" title="Click for Wellness Buddy · drag to move">
+    <canvas id="robot3d" aria-label="BUDDY, your wellness robot"></canvas>
+    <svg id="robot" viewBox="0 0 200 240" aria-hidden="true">
+      <defs>
+        <radialGradient id="shell" cx="38%" cy="30%" r="75%">
+          <stop offset="0" stop-color="#ffffff" />
+          <stop offset=".65" stop-color="#eef2f7" />
+          <stop offset="1" stop-color="#c9d2de" />
+        </radialGradient>
+        <linearGradient id="visor" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#25304a" />
+          <stop offset="1" stop-color="#0a0f1c" />
+        </linearGradient>
+        <linearGradient id="bottleGlass" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#bff0ff" stop-opacity=".85" />
+          <stop offset="1" stop-color="#6fd3ff" stop-opacity=".7" />
+        </linearGradient>
+        <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="2.4" result="b" />
+          <feMerge><feMergeNode in="b" /><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
+        <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0b1a2e" flood-opacity=".28" />
+        </filter>
+      </defs>
+
+      <!-- excitement / sparkle marks -->
+      <g id="spark" stroke="#ffc83d" stroke-width="5" stroke-linecap="round">
+        <line x1="176" y1="30" x2="188" y2="18" />
+        <line x1="182" y1="50" x2="196" y2="46" />
+        <line x1="164" y1="14" x2="168" y2="2" />
+      </g>
+      <g id="note" fill="#4fe3ff">
+        <path d="M18 40 v-18 l12 -4 v18" stroke="#4fe3ff" stroke-width="3" fill="none" />
+        <circle cx="15" cy="41" r="4" /><circle cx="27" cy="37" r="4" />
+      </g>
+
+      <g id="bot" filter="url(#soft)">
+        <!-- legs dangle over the taskbar edge -->
+        <g id="legL">
+          <rect x="70" y="196" width="24" height="30" rx="11" fill="url(#shell)" />
+          <rect x="64" y="218" width="34" height="18" rx="9" fill="#3a4357" />
+          <rect x="66" y="219" width="30" height="5" rx="2.5" fill="#56617a" />
+        </g>
+        <g id="legR">
+          <rect x="106" y="196" width="24" height="30" rx="11" fill="url(#shell)" />
+          <rect x="102" y="218" width="34" height="18" rx="9" fill="#3a4357" />
+          <rect x="104" y="219" width="30" height="5" rx="2.5" fill="#56617a" />
+        </g>
+        <!-- shorts -->
+        <rect x="60" y="188" width="80" height="20" rx="10" fill="#2b3245" />
+
+        <g id="upper">
+        <g id="torso">
+          <!-- hood folded behind the neck -->
+          <ellipse cx="100" cy="128" rx="44" ry="13" class="hoodDark" />
+          <!-- hoodie -->
+          <path class="hood" d="M56 146 Q58 126 100 126 Q142 126 144 146 L148 190 Q148 200 138 200 L62 200 Q52 200 52 190 Z" />
+          <path class="hoodDark" opacity=".45" d="M74 172 L126 172 L131 196 L69 196 Z" />
+          <path d="M79 160 L90 160 L94 150 L100 170 L105 155 L109 160 L121 160" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M91 134 L89 150 M109 134 L111 150" stroke="#fff" stroke-width="2.5" stroke-linecap="round" />
+          <circle cx="89" cy="152" r="2.6" fill="#fff" /><circle cx="111" cy="152" r="2.6" fill="#fff" />
+        </g>
+
+        <g id="head">
+          <!-- headphones -->
+          <path d="M34 82 C32 -4 168 -4 166 82" stroke="#3a4357" stroke-width="10" fill="none" stroke-linecap="round" />
+          <rect x="26" y="16" width="148" height="122" rx="58" fill="url(#shell)" stroke="#d3dae4" stroke-width="1.5" />
+          <g class="cup">
+            <ellipse cx="30" cy="82" rx="18" ry="25" fill="url(#shell)" stroke="#c4ccd8" stroke-width="1.5" />
+            <ellipse cx="27" cy="82" rx="10" ry="16" fill="#2b3245" stroke="#4fe3ff" stroke-width="3" filter="url(#glow)" />
+          </g>
+          <g class="cup">
+            <ellipse cx="170" cy="82" rx="18" ry="25" fill="url(#shell)" stroke="#c4ccd8" stroke-width="1.5" />
+            <ellipse cx="173" cy="82" rx="10" ry="16" fill="#2b3245" stroke="#4fe3ff" stroke-width="3" filter="url(#glow)" />
+          </g>
+          <!-- visor -->
+          <rect x="46" y="42" width="108" height="78" rx="34" fill="url(#visor)" />
+          <path d="M62 52 Q78 46 98 47" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".18" fill="none" />
+          <!-- face (three eye styles; CSS picks one) -->
+          <g id="face" filter="url(#glow)" stroke="#5ff0ff" stroke-linecap="round" fill="none">
+            <g id="eyesHappy" stroke-width="6.5">
+              <path d="M68 86 Q79 70 90 86" />
+              <path d="M110 86 Q121 70 132 86" />
+            </g>
+            <g id="eyesOpen" stroke-width="5">
+              <ellipse cx="79" cy="80" rx="8" ry="9.5" />
+              <ellipse cx="121" cy="80" rx="8" ry="9.5" />
+            </g>
+            <g id="eyesClosed" stroke-width="5.5">
+              <path d="M68 80 Q79 92 90 80" />
+              <path d="M110 80 Q121 92 132 80" />
+            </g>
+            <path id="mouth" d="M91 99 Q100 108 109 99" stroke-width="4.5" />
+          </g>
+        </g>
+
+          <g id="armL">
+            <path class="sleeve" d="M62 146 L52 178" />
+            <g id="thumb"><rect x="42" y="160" width="9" height="16" rx="4.5" fill="url(#shell)" stroke="#c9d2de" /></g>
+            <circle cx="50" cy="184" r="11" fill="url(#shell)" stroke="#c9d2de" stroke-width="1.5" />
+          </g>
+          <g id="armR">
+            <path class="sleeve" d="M138 146 L148 178" />
+            <g id="bottle">
+              <rect x="139" y="158" width="22" height="44" rx="7" fill="url(#bottleGlass)" stroke="#55c4f2" stroke-width="2" />
+              <rect id="bottleWater" x="141" y="172" width="18" height="28" rx="5" fill="#3cb8f5" opacity=".75" />
+              <rect x="142" y="150" width="16" height="10" rx="3" fill="#1f2738" />
+              <path d="M145 166 L145 194" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".7" />
+            </g>
+            <circle cx="150" cy="184" r="11" fill="url(#shell)" stroke="#c9d2de" stroke-width="1.5" />
+          </g>
+          <g id="armsUp">
+            <path class="sleeve" d="M60 146 C22 140 8 92 22 40" />
+            <path class="sleeve" d="M140 146 C178 140 192 92 178 40" />
+            <circle cx="23" cy="32" r="11" fill="url(#shell)" stroke="#c9d2de" stroke-width="1.5" />
+            <circle cx="177" cy="32" r="11" fill="url(#shell)" stroke="#c9d2de" stroke-width="1.5" />
+          </g>
+        </g>
+        <g id="laptop">
+          <path d="M146 210 L200 210 L196 216 L150 216 Z" fill="#9aa6b8" />
+          <rect x="160" y="168" width="38" height="42" rx="4" fill="#5d6b82" />
+          <rect x="164" y="172" width="30" height="31" rx="2" fill="#dff1ff" />
+          <path id="tick" d="M169 188 l6 6 l11 -13" stroke="#2f8fe0" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+        </g>
+      </g>
+    </svg>
+  </div>
+</div>
+<script src="buddy.js"></script>
+<script type="module" src="buddy3d-taskbar.js"></script>
+</body>
+</html>
