@@ -40,7 +40,8 @@
       "target": [
         "nsis",
         "zip"
-      ]
+      ],
+      "artifactName": "WellnessBuddy-win-${arch}-portable.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -66,9 +67,6 @@
     },
     "dmg": {
       "artifactName": "WellnessBuddy-mac-${arch}.${ext}"
-    },
-    "zip": {
-      "artifactName": "WellnessBuddy-${os}-${arch}-portable.${ext}"
     },
     "publish": null
   },
