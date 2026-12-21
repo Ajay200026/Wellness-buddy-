@@ -23,7 +23,7 @@ Everything is stored **locally** on your computer (no account, no cloud, no trac
 - Starts with Windows/macOS (optional).
 
 ## Download
-Get the latest version from the **[Releases page](../../releases/latest)**:
+Get the latest version from the **[Releases page](https://github.com/Ajay200026/Wellness-buddy-/releases/latest)**:
 
 | Computer | File |
 |---|---|
@@ -38,11 +38,7 @@ The app isn't code-signed yet:
 
 ### Making a new release
 Installers are built automatically by GitHub Actions (`.github/workflows/release.yml`) on Windows, macOS and Linux machines:
-```bash
-npm version patch          # e.g. 1.2.0 -> 1.2.1, creates a git tag
-git push --follow-tags     # the tag triggers the build and publishes a release
-```
-To build without publishing, open the **Actions** tab, pick *Build installers*, then *Run workflow*. The files appear under that run's *Artifacts*.
+Every push to `main` builds the installers and publishes them as release `v<version>` (the version comes from `package.json`). To make a new release, raise `"version"` in `package.json` (for example 1.2.0 → 1.2.1) and push. You can also start a build by hand: open the **Actions** tab, choose *Build installers*, then *Run workflow*.
 
 ## Develop
 ```bash
