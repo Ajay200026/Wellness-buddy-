@@ -25,7 +25,21 @@ const DEFAULT_SETTINGS = {
   showBuddy: true, // keep the robot sitting on the taskbar between reminders
   buddyX: null, // remembered horizontal position on the taskbar
   enabled: { water: true, stretch: true, eyes: true, walk: true, posture: true },
+  robotStyle: 'hoodie', // 'hoodie' (rigged robot in a hoodie) or 'classic' (white robot)
+  // sounds
+  soundVolume: 70, // 0-100
+  soundFor: { water: true, stretch: true, eyes: true, walk: true, posture: true, nudge: true },
+  speak: false, // read the reminder out loud with the computer's own voice
+  quietHours: false,
+  quietStart: '20:00',
+  quietEnd: '08:00',
+  // work-hours tracking
+  workNudges: true, // "time to log off" and "no break for 2 hours" nudges
+  noBreakWarnMin: 120,
 };
+
+// Nudges from the work-hours tracker. They use the same speech bubble as breaks.
+const NUDGES = ['overtime', 'nobreak'];
 
 const META = {
   water: { name: 'Drink Water', short: 'Hydration', icon: '💧', color: '#3d7be0', dark: '#2a5db5' },
@@ -33,6 +47,11 @@ const META = {
   eyes: { name: 'Eye Break', short: 'Eye Break', icon: '👀', color: '#5cbf2a', dark: '#449a1a' },
   walk: { name: 'Walk', short: 'Walk', icon: '🚶', color: '#8a5cf0', dark: '#6a3fd0' },
   posture: { name: 'Posture', short: 'Posture', icon: '🪑', color: '#e5484d', dark: '#c0343a' },
+};
+
+const NUDGE_META = {
+  overtime: { name: 'Log off', short: 'Log off', icon: '🌙', color: '#3b4a8c', dark: '#2a3670' },
+  nobreak: { name: 'Take a break', short: 'Break', icon: '⏸️', color: '#e5484d', dark: '#c0343a' },
 };
 
 const CONTENT = {
@@ -79,6 +98,20 @@ const CONTENT = {
       'Chin back, shoulders down, elbows at 90°. Nice and tall!',
     ],
   },
+  overtime: {
+    title: 'Time to log off!',
+    messages: [
+      "You've done {work} today. Save your work and call it a day 🌙",
+      "{work} of work today. Great job! Time to rest and recharge.",
+    ],
+  },
+  nobreak: {
+    title: 'No break for {streak}!',
+    messages: [
+      "You've been working for {streak} without a real break. Stand up, stretch and walk for 5 minutes.",
+      "{streak} non-stop! Your body needs a short walk. Grab some water on the way.",
+    ],
+  },
 };
 
 function mergeSettings(saved) {
@@ -91,6 +124,10 @@ function mergeSettings(saved) {
   delete en.move;
   delete s.moveEveryMin;
   s.enabled = { ...DEFAULT_SETTINGS.enabled, ...en };
+  s.soundFor = { ...DEFAULT_SETTINGS.soundFor, ...(saved.soundFor || {}) };
+  s.soundVolume = Math.max(0, Math.min(100, Number(s.soundVolume)));
+  if (!Number.isFinite(s.soundVolume)) s.soundVolume = DEFAULT_SETTINGS.soundVolume;
+  if (!['hoodie', 'classic'].includes(s.robotStyle)) s.robotStyle = DEFAULT_SETTINGS.robotStyle;
   return s;
 }
 
@@ -101,19 +138,35 @@ function dayKey(d = new Date()) {
   return `${y}-${m}-${day}`;
 }
 
+function emptyWork() {
+  return {
+    first: null, // first activity today (ms)
+    last: null, // last activity today (ms)
+    activeSec: 0, // time at the keyboard
+    overtimeSec: 0, // of that, time outside work hours
+    sinceBreakSec: 0, // working time since the last real break
+    longestNoBreakSec: 0,
+    overtimeNudge: null, // null | 'done' | ms when it may show again
+    nobreakNext: null, // ms when the no-break nudge may show again
+  };
+}
+
 function emptyDay() {
-  return { water: [], stretch: 0, eyes: 0, walk: 0, posture: 0, skipped: 0 };
+  return { water: [], stretch: 0, eyes: 0, walk: 0, posture: 0, skipped: 0, work: emptyWork() };
 }
 
 function getDay(data, key = dayKey()) {
   if (!data.days) data.days = {};
   const day = { ...emptyDay(), ...(data.days[key] || {}) };
+  day.work = { ...emptyWork(), ...(day.work || {}) };
   data.days[key] = day;
   return day;
 }
 
 function getDayRO(data, key) {
-  return { ...emptyDay(), ...((data.days && data.days[key]) || {}) };
+  const day = { ...emptyDay(), ...((data.days && data.days[key]) || {}) };
+  day.work = { ...emptyWork(), ...(day.work || {}) };
+  return day;
 }
 
 function totalWater(day) {
@@ -138,6 +191,94 @@ function isWorkTime(settings, now = new Date()) {
   if (start === end) return true; // all day
   if (start < end) return mins >= start && mins < end;
   return mins >= start || mins < end; // overnight shift
+}
+
+function inWindow(startHM, endHM, now = new Date()) {
+  const mins = now.getHours() * 60 + now.getMinutes();
+  const start = parseHM(startHM);
+  const end = parseHM(endHM);
+  if (start === end) return true;
+  if (start < end) return mins >= start && mins < end;
+  return mins >= start || mins < end;
+}
+
+// Should this reminder make a sound? (master switch, per-type switch, quiet hours)
+function soundAllowed(settings, type, now = new Date()) {
+  if (!settings.sound || !(settings.soundVolume > 0)) return false;
+  const key = NUDGES.includes(type) ? 'nudge' : type;
+  if (settings.soundFor && settings.soundFor[key] === false) return false;
+  if (settings.quietHours && inWindow(settings.quietStart, settings.quietEnd, now)) return false;
+  return true;
+}
+
+// Past today's work end time (day shifts only; for overnight shifts we never nag).
+function afterWorkEnd(settings, now = new Date()) {
+  const start = parseHM(settings.workStart);
+  const end = parseHM(settings.workEnd);
+  if (start >= end) return false;
+  return now.getHours() * 60 + now.getMinutes() >= end;
+}
+
+const ACTIVE_IDLE_SEC = 120; // any input in the last 2 minutes counts as working
+
+// Called every `stepSec` seconds. Updates today's work record and returns a
+// nudge to show ('overtime' | 'nobreak') or null.
+function trackWork(work, settings, { idleSec, locked = false, stepSec = 15, now = Date.now() }) {
+  const date = new Date(now);
+  const awayLimit = (Number(settings.idleResetMin) || 5) * 60;
+  if (locked || idleSec >= awayLimit) work.sinceBreakSec = 0; // being away is a break
+  const active = !locked && idleSec < ACTIVE_IDLE_SEC;
+  if (!active) return null;
+
+  if (!work.first) work.first = now;
+  work.last = now;
+  work.activeSec += stepSec;
+  work.sinceBreakSec += stepSec;
+  if (work.sinceBreakSec > work.longestNoBreakSec) work.longestNoBreakSec = work.sinceBreakSec;
+  const inHours = isWorkTime(settings, date);
+  if (!inHours) work.overtimeSec += stepSec;
+  if (!settings.workNudges) return null;
+
+  // Log-off nudge: after work end, if a real day's work (1h+) was done in hours.
+  const workedInHours = work.activeSec - work.overtimeSec;
+  if (!inHours && afterWorkEnd(settings, date) && workedInHours >= 3600
+      && work.overtimeNudge !== 'done' && (work.overtimeNudge == null || now >= work.overtimeNudge)) {
+    work.overtimeNudge = now + 30 * 60000; // ask again in 30 min unless answered
+    return 'overtime';
+  }
+  // No-break nudge: working non-stop for too long.
+  const warn = (Number(settings.noBreakWarnMin) || 120) * 60;
+  if (inHours && work.sinceBreakSec >= warn && (work.nobreakNext == null || now >= work.nobreakNext)) {
+    work.nobreakNext = now + 30 * 60000;
+    return 'nobreak';
+  }
+  return null;
+}
+
+// A real break (walk, stretch, or answering the no-break nudge) restarts the count.
+function noteBreak(work) {
+  work.sinceBreakSec = 0;
+  work.nobreakNext = null;
+}
+
+function fmtDur(sec) {
+  const m = Math.round((sec || 0) / 60);
+  if (m < 60) return `${m} min`;
+  return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
+}
+
+function workSummary(work) {
+  const w = { ...emptyWork(), ...(work || {}) };
+  const spanSec = w.first && w.last ? Math.round((w.last - w.first) / 1000) : 0;
+  return {
+    start: w.first,
+    end: w.last,
+    activeSec: w.activeSec,
+    awaySec: Math.max(0, spanSec - w.activeSec),
+    overtimeSec: w.overtimeSec,
+    longestNoBreakSec: w.longestNoBreakSec,
+    sinceBreakSec: w.sinceBreakSec,
+  };
 }
 
 // Reminder scheduler. Keeps a "next due" timestamp per reminder type.
@@ -236,9 +377,17 @@ function pick(list, seed = Math.random()) {
   return list[Math.floor(seed * list.length) % list.length];
 }
 
-function buildReminder(type, seed = Math.random()) {
+function buildReminder(type, seed = Math.random(), vars = {}) {
   const c = CONTENT[type];
-  return { type, title: c.title, message: pick(c.messages, seed), countdown: c.countdown || 0, ...META[type] };
+  const fill = (str) => str.replace(/\{(\w+)\}/g, (_, k) => (k in vars ? vars[k] : ''));
+  return {
+    type,
+    title: fill(c.title),
+    message: fill(pick(c.messages, seed)),
+    countdown: c.countdown || 0,
+    nudge: NUDGES.includes(type),
+    ...(META[type] || NUDGE_META[type]),
+  };
 }
 
 function lastNDays(data, n = 7, today = new Date()) {
@@ -248,7 +397,13 @@ function lastNDays(data, n = 7, today = new Date()) {
     d.setDate(d.getDate() - i);
     const key = dayKey(d);
     const day = getDayRO(data, key);
-    out.push({ key, label: d.toLocaleDateString(undefined, { weekday: 'short' }), water: totalWater(day), breaks: breaksCount(day) });
+    out.push({
+      key,
+      label: d.toLocaleDateString(undefined, { weekday: 'short' }),
+      water: totalWater(day),
+      breaks: breaksCount(day),
+      ...workSummary(day.work),
+    });
   }
   return out;
 }
@@ -265,6 +420,21 @@ function streak(data, goal, today = new Date()) {
   return count;
 }
 
+// All saved days as CSV (oldest first), for timesheets and spreadsheets.
+function toCSV(data) {
+  const hm = (t) => (t ? new Date(t).toTimeString().slice(0, 5) : '');
+  const hours = (sec) => (sec / 3600).toFixed(2);
+  const rows = [['date', 'start', 'end', 'active_hours', 'away_hours', 'overtime_hours', 'longest_no_break_min',
+    'water_ml', 'stretch', 'eyes', 'walk', 'posture', 'skipped']];
+  for (const key of Object.keys(data.days || {}).sort()) {
+    const day = getDayRO(data, key);
+    const w = workSummary(day.work);
+    rows.push([key, hm(w.start), hm(w.end), hours(w.activeSec), hours(w.awaySec), hours(w.overtimeSec),
+      Math.round(w.longestNoBreakSec / 60), totalWater(day), day.stretch, day.eyes, day.walk, day.posture, day.skipped]);
+  }
+  return rows.map((r) => r.join(',')).join('\n') + '\n';
+}
+
 function fmtMin(ms) {
   const m = Math.ceil(ms / 60000);
   if (m <= 0) return 'now';
@@ -272,7 +442,8 @@ function fmtMin(ms) {
 }
 
 module.exports = {
-  TYPES, PRIORITY, DEFAULT_SETTINGS, META, CONTENT,
-  mergeSettings, dayKey, getDay, totalWater, breaksCount, isWorkTime, Scheduler,
-  pick, buildReminder, lastNDays, streak, fmtMin,
+  TYPES, PRIORITY, NUDGES, DEFAULT_SETTINGS, META, NUDGE_META, CONTENT,
+  mergeSettings, dayKey, getDay, totalWater, breaksCount, isWorkTime, inWindow, Scheduler,
+  pick, buildReminder, lastNDays, streak, fmtMin, fmtDur,
+  soundAllowed, afterWorkEnd, trackWork, noteBreak, workSummary, emptyWork, toCSV,
 };

@@ -1,7 +1,8 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, screen, powerMonitor, nativeImage, Notification } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, screen, powerMonitor, nativeImage, Notification, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const L = require('./logic');
+const updater = require('./updater');
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -34,6 +35,8 @@ let panelWin;
 let buddyMode = 'hidden'; // idle | alert | hidden
 let alertInfo = null; // { type, shownAt }
 let drag = null;
+let screenLocked = false;
+const TICK_SEC = 15;
 
 // ---------- storage ----------
 function load() {
@@ -73,7 +76,9 @@ function state() {
     settings,
     meta: L.META,
     types: L.TYPES,
-    today: { ...today, waterMl: L.totalWater(today) },
+    today: { ...today, waterMl: L.totalWater(today), workSummary: L.workSummary(today.work) },
+    nudgeMeta: L.NUDGE_META,
+    update: updater.status(),
     week: L.lastNDays(data, 7),
     streak: L.streak(data, settings.dailyGoalMl),
     timeLeft: scheduler.timeLeft(),
@@ -188,7 +193,7 @@ function createBuddy() {
   buddyWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   if (CLICK_THROUGH) buddyWin.setIgnoreMouseEvents(true, { forward: true });
   buddyReady = false;
-  buddyWin.loadFile(path.join(ROOT, 'renderer', 'buddy.html'));
+  buddyWin.loadFile(path.join(ROOT, 'renderer', 'buddy.html'), { query: { style: settings.robotStyle } });
   buddyWin.webContents.once('did-finish-load', () => {
     buddyReady = true;
     const queued = buddyQueue.splice(0);
@@ -222,15 +227,36 @@ function toIdle() {
   });
 }
 
+// Wording for the nudges from the work-hours tracker.
+function nudgeExtras(type) {
+  const w = L.getDay(data).work;
+  if (type === 'overtime') {
+    return { vars: { work: L.fmtDur(w.activeSec) }, doneLabel: "OK, I'm logging off", laterLabel: 'Ask again in 30 min' };
+  }
+  if (type === 'nobreak') {
+    return { vars: { streak: L.fmtDur(Math.max(w.sinceBreakSec, 60)) }, doneLabel: "I'm taking a break", laterLabel: `Remind in ${settings.snoozeMin} min` };
+  }
+  return { vars: {} };
+}
+
+function sendGesture(g) {
+  whenBuddyReady(() => { if (buddyMode === 'idle') buddyWin.webContents.send('buddy:gesture', g); });
+}
+
 function showAlert(type) {
   whenBuddyReady(() => {
     hidePanel();
     const today = L.getDay(data);
     const { bounds, flip } = buddyBounds('alert');
+    const extras = nudgeExtras(type);
     const payload = {
-      ...L.buildReminder(type),
+      ...L.buildReminder(type, Math.random(), extras.vars),
+      doneLabel: extras.doneLabel,
+      laterLabel: extras.laterLabel,
       flip,
-      sound: settings.sound,
+      sound: L.soundAllowed(settings, type),
+      volume: settings.soundVolume,
+      speak: !!settings.speak && L.soundAllowed(settings, type),
       glassMl: settings.glassMl,
       bottleMl: settings.bottleMl,
       waterMl: L.totalWater(today),
@@ -366,7 +392,15 @@ function applySettings(patch) {
     const turnedOn = settings.enabled[t] && !before.enabled[t];
     if (settings[k] !== before[k] || turnedOn) scheduler.reset(t);
   }
-  if (settings.showBuddy !== before.showBuddy && buddyMode !== 'alert') toIdle();
+  if (settings.robotStyle !== before.robotStyle && buddyWin && !buddyWin.isDestroyed()) {
+    // reload the taskbar window with the other robot
+    const pending = alertInfo && alertInfo.type;
+    buddyWin.destroy();
+    buddyWin = null;
+    buddyMode = 'hidden';
+    if (pending) showAlert(pending);
+    else toIdle();
+  } else if (settings.showBuddy !== before.showBuddy && buddyMode !== 'alert') toIdle();
   applyLoginItem();
   save();
   broadcast();
@@ -383,15 +417,30 @@ function applyLoginItem() {
 function tick() {
   const idle = powerMonitor.getSystemIdleTime();
   if (scheduler.noteIdle(idle) && alertInfo) toIdle();
+
+  // work-hours tracking (also decides on the log-off / no-break nudges)
+  const work = L.getDay(data).work;
+  const prev = { overtimeNudge: work.overtimeNudge, nobreakNext: work.nobreakNext };
+  const nudge = L.trackWork(work, settings, { idleSec: idle, locked: screenLocked, stepSec: TICK_SEC });
+  save();
+
   if (alertInfo) {
-    // nobody answered in 3 minutes: try again after the snooze time
+    // nobody answered in 3 minutes: try again later
     if (Date.now() - alertInfo.shownAt > 3 * 60000) {
-      scheduler.snooze(alertInfo.type);
+      if (L.TYPES.includes(alertInfo.type)) scheduler.snooze(alertInfo.type);
       toIdle();
     }
+    if (nudge) Object.assign(work, prev); // can't show it now; try again next tick
   } else if (idle < 60) {
     const type = scheduler.due();
-    if (type) showAlert(type);
+    if (type) {
+      showAlert(type);
+      if (nudge) Object.assign(work, prev);
+    } else if (nudge && !scheduler.isPaused()) {
+      showAlert(nudge);
+    } else if (nudge) {
+      Object.assign(work, prev);
+    }
   }
   broadcast();
 }
@@ -408,23 +457,57 @@ ipcMain.handle('undo-water', () => {
 ipcMain.handle('save-settings', (_e, s) => { applySettings(s); return state(); });
 ipcMain.handle('pause', (_e, minutes) => { scheduler.pause(minutes); if (alertInfo) toIdle(); broadcast(); return state(); });
 ipcMain.handle('resume', () => { scheduler.resume(); broadcast(); return state(); });
-ipcMain.handle('preview', (_e, type) => { showAlert(type); });
+ipcMain.handle('preview', (_e, type) => { if (L.TYPES.includes(type) || L.NUDGES.includes(type)) showAlert(type); });
+ipcMain.handle('model:load', () => fs.readFileSync(path.join(ROOT, 'renderer', 'models', 'buddy.glb')));
+ipcMain.handle('export-csv', async () => {
+  const win = BrowserWindow.getFocusedWindow() || dashWin;
+  const { canceled, filePath } = await dialog.showSaveDialog(win, {
+    title: 'Export work hours and breaks',
+    defaultPath: path.join(app.getPath('documents'), `wellness-buddy-${L.dayKey()}.csv`),
+    filters: [{ name: 'CSV (Excel, Google Sheets)', extensions: ['csv'] }],
+  });
+  if (canceled || !filePath) return null;
+  fs.writeFileSync(filePath, L.toCSV(data));
+  return filePath;
+});
+ipcMain.handle('check-updates', () => updater.check(true));
+ipcMain.handle('install-update', () => { app.isQuitting = true; updater.installNow(); });
 ipcMain.on('open-dashboard', (_e, tab) => { hidePanel(); createDashboard(tab); });
 ipcMain.on('panel:hide', hidePanel);
 
 ipcMain.on('buddy:done', (_e, { type, ml }) => {
   const day = L.getDay(data);
-  if (type === 'water') day.water.push({ t: Date.now(), ml: Number(ml) || settings.glassMl });
-  else if (L.TYPES.includes(type)) day[type] = (day[type] || 0) + 1;
-  scheduler.complete(type);
+  if (type === 'overtime') {
+    day.work.overtimeNudge = 'done'; // no more log-off nudges today
+  } else {
+    if (type === 'nobreak') type = 'walk'; // "I'm taking a break" counts as a walk
+    if (type === 'water') day.water.push({ t: Date.now(), ml: Number(ml) || settings.glassMl });
+    else if (L.TYPES.includes(type)) day[type] = (day[type] || 0) + 1;
+    if (type === 'walk' || type === 'stretch') L.noteBreak(day.work);
+    scheduler.complete(type);
+  }
   toIdle();
   save();
   broadcast();
 });
-ipcMain.on('buddy:snooze', (_e, { type }) => { scheduler.snooze(type); toIdle(); broadcast(); });
+ipcMain.on('buddy:snooze', (_e, { type }) => {
+  const work = L.getDay(data).work;
+  if (type === 'overtime') work.overtimeNudge = Date.now() + 30 * 60000;
+  else if (type === 'nobreak') work.nobreakNext = Date.now() + settings.snoozeMin * 60000;
+  else scheduler.snooze(type);
+  scheduler.quiet();
+  toIdle();
+  save();
+  broadcast();
+});
 ipcMain.on('buddy:skip', (_e, { type }) => {
-  L.getDay(data).skipped += 1;
-  scheduler.complete(type);
+  const day = L.getDay(data);
+  if (type === 'overtime') day.work.overtimeNudge = 'done';
+  else if (L.NUDGES.includes(type)) scheduler.quiet();
+  else {
+    day.skipped += 1;
+    scheduler.complete(type);
+  }
   toIdle();
   save();
   broadcast();
@@ -436,6 +519,7 @@ ipcMain.on('buddy:click', () => { if (buddyMode === 'idle') togglePanel(); });
 
 // ---------- lifecycle ----------
 app.on('second-instance', () => createDashboard());
+app.on('before-quit', () => { app.isQuitting = true; });
 app.on('window-all-closed', (e) => e.preventDefault()); // keep running in the tray
 
 app.whenReady().then(() => {
@@ -448,12 +532,15 @@ app.whenReady().then(() => {
   createBuddy();
   applyLoginItem();
 
-  powerMonitor.on('lock-screen', () => { if (alertInfo) toIdle(); });
-  powerMonitor.on('unlock-screen', () => { scheduler.noteIdle(Infinity); broadcast(); });
-  powerMonitor.on('resume', () => { scheduler.noteIdle(Infinity); broadcast(); });
+  powerMonitor.on('lock-screen', () => { screenLocked = true; if (alertInfo) toIdle(); });
+  powerMonitor.on('unlock-screen', () => { screenLocked = false; scheduler.noteIdle(Infinity); L.noteBreak(L.getDay(data).work); broadcast(); });
+  powerMonitor.on('suspend', () => { screenLocked = true; });
+  powerMonitor.on('resume', () => { screenLocked = false; scheduler.noteIdle(Infinity); L.noteBreak(L.getDay(data).work); broadcast(); });
   screen.on('display-metrics-changed', () => { if (buddyMode !== 'hidden') (alertInfo ? showAlert(alertInfo.type) : toIdle()); });
 
-  setInterval(tick, 15000);
+  setInterval(tick, TICK_SEC * 1000);
+  updater.init({ onChange: broadcast });
+  setTimeout(() => sendGesture('wave'), 2500); // say hello
   // Windows can raise the taskbar above us when it is clicked; stay on top.
   if (process.platform === 'win32') setInterval(() => { if (buddyWin && buddyWin.isVisible()) buddyWin.moveTop(); }, 4000);
 

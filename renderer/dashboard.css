@@ -68,3 +68,22 @@ fieldset input[type=number] { width: 90px; }
 .formfoot { grid-column: 1 / -1; display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
 .settings .hint { grid-column: 1 / -1; }
 .saved { color: #1f7a45; font-weight: 600; }
+
+/* work hours */
+#tab-work .panel { margin-top: 14px; }
+.workstats { grid-template-columns: repeat(5, 1fr); }
+.workstats b { font-size: 20px; }
+.week.hours .stack { width: 100%; max-width: 34px; display: flex; flex-direction: column-reverse; border-radius: 6px 6px 3px 3px; overflow: hidden; min-height: 3px; background: #eef3f8; }
+.week.hours .stack i { display: block; }
+.stack .in, .key.in { background: #5aa9ec; }
+.stack .ot, .key.ot { background: #f0a23b; }
+.key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; }
+.worklog { width: 100%; border-collapse: collapse; font-size: 13px; }
+.worklog th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; padding: 6px 6px; border-bottom: 1px solid var(--line); }
+.worklog td { padding: 7px 6px; border-bottom: 1px solid var(--line); }
+.worklog td.warn { color: #c0343a; font-weight: 600; }
+#tab-work .formfoot { margin-top: 12px; }
+.soundrows { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+.soundrows label { justify-content: flex-start; gap: 6px; }
+.soundrows button { padding: 2px 8px; font-size: 12px; margin-left: auto; }
+input[type=range] { width: 150px; }

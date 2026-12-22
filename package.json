@@ -1,7 +1,7 @@
 {
   "name": "sipbreak",
   "productName": "Wellness Buddy",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Desktop robot buddy that sits on your taskbar and reminds you to drink water, stretch, rest your eyes, walk and fix your posture",
   "main": "src/main.js",
   "author": {
@@ -68,11 +68,21 @@
     "dmg": {
       "artifactName": "WellnessBuddy-mac-${arch}.${ext}"
     },
-    "publish": null
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Ajay200026",
+        "repo": "Wellness-buddy-",
+        "releaseType": "release"
+      }
+    ]
   },
   "devDependencies": {
     "electron": "^33.2.0",
     "electron-builder": "^25.1.8"
   },
-  "homepage": "https://example.com/sipbreak"
+  "homepage": "https://example.com/sipbreak",
+  "dependencies": {
+    "electron-updater": "6.3.9"
+  }
 }

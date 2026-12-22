@@ -76,8 +76,121 @@ function render(s) {
        <small>${d.label}</small>
      </div>`).join('');
 
+  renderWork(s);
+  renderUpdate(s.update);
   if (!formDirty) fillForm(settings);
 }
+
+// ---------- work hours ----------
+const dur = (sec) => {
+  const m = Math.round((sec || 0) / 60);
+  return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
+};
+const clock = (t) => (t ? new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '–');
+
+function renderWork(s) {
+  const w = s.today.workSummary;
+  const stat = (n, l) => { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = n; const sp = document.createElement('span'); sp.textContent = l; d.append(b, sp); return d; };
+  $('workToday').replaceChildren(
+    stat(clock(w.start), 'started'),
+    stat(dur(w.activeSec), 'at the keyboard'),
+    stat(dur(w.awaySec), 'away'),
+    stat(dur(w.overtimeSec), 'overtime'),
+    stat(dur(w.sinceBreakSec), 'since last break'));
+  const warn = s.settings.noBreakWarnMin * 60;
+  $('workHint').textContent = !w.start
+    ? 'Work time starts counting when you use your keyboard or mouse.'
+    : w.sinceBreakSec >= warn * 0.75
+      ? `You've been going for ${dur(w.sinceBreakSec)} without a real break. Time for a short walk!`
+      : `Longest stretch without a break today: ${dur(w.longestNoBreakSec)}.`;
+
+  // week
+  const days = s.week;
+  const total = days.reduce((a, d) => a + d.activeSec, 0);
+  const ot = days.reduce((a, d) => a + d.overtimeSec, 0);
+  const worked = days.filter((d) => d.activeSec > 0);
+  const n = Math.max(1, worked.length);
+  $('weekTotals').replaceChildren(
+    stat(dur(total), 'worked (7 days)'),
+    stat(dur(ot), 'overtime'),
+    stat(dur(total / n), 'per work day'),
+    stat((worked.reduce((a, d) => a + d.breaks, 0) / n).toFixed(1), 'breaks per day'),
+    stat(`${(worked.reduce((a, d) => a + d.water, 0) / n / 1000).toFixed(1)} L`, 'water per day'));
+
+  const maxH = Math.max(8 * 3600, ...days.map((d) => d.activeSec));
+  $('weekHours').replaceChildren(...days.map((d) => {
+    const col = document.createElement('div');
+    col.className = 'day';
+    col.title = `${d.key}: ${dur(d.activeSec)} at the keyboard, ${dur(d.overtimeSec)} overtime`;
+    const v = document.createElement('span');
+    v.className = 'v';
+    v.textContent = d.activeSec ? dur(d.activeSec) : '';
+    const stack = document.createElement('div');
+    stack.className = 'stack';
+    stack.style.height = `${Math.round((d.activeSec / maxH) * 100)}%`;
+    const inH = document.createElement('i');
+    inH.className = 'in';
+    inH.style.height = `${d.activeSec ? ((d.activeSec - d.overtimeSec) / d.activeSec) * 100 : 0}%`;
+    const otH = document.createElement('i');
+    otH.className = 'ot';
+    otH.style.height = `${d.activeSec ? (d.overtimeSec / d.activeSec) * 100 : 0}%`;
+    stack.append(inH, otH);
+    const lbl = document.createElement('small');
+    lbl.textContent = d.label;
+    col.append(v, stack, lbl);
+    return col;
+  }));
+
+  $('workRows').replaceChildren(...days.slice().reverse().map((d) => {
+    const tr = document.createElement('tr');
+    const cells = [d.key, clock(d.start), clock(d.end), dur(d.activeSec), dur(d.awaySec), dur(d.overtimeSec),
+      dur(d.longestNoBreakSec), d.breaks, `${d.water} ml`];
+    cells.forEach((c, i) => {
+      const td = document.createElement('td');
+      td.textContent = c;
+      if (i === 6 && d.longestNoBreakSec >= warn) td.className = 'warn';
+      if (i === 5 && d.overtimeSec >= 1800) td.className = 'warn';
+      tr.append(td);
+    });
+    return tr;
+  }));
+}
+
+// ---------- updates ----------
+function renderUpdate(u) {
+  if (!u) return;
+  const txt = {
+    dev: 'Updates are checked in the installed app (not when running from source).',
+    idle: 'Updates are checked automatically every few hours.',
+    checking: 'Checking for updates…',
+    latest: "You're on the latest version.",
+    downloading: `Downloading version ${u.version}…`,
+    available: `Version ${u.version} is available. Click "Check for updates" to open the download page.`,
+    ready: `Version ${u.version} is ready. It installs when you quit, or click "Restart and update".`,
+    error: `Couldn't check for updates (${u.error}).`,
+  }[u.phase] || '';
+  $('updateText').textContent = `You have version ${u.current}. ${txt}`;
+  $('installUpdate').hidden = u.phase !== 'ready';
+}
+
+// ---------- sound rows (one test button per sound) ----------
+const SOUND_ROWS = [['water', '💧 Water'], ['stretch', '🧘 Stretch'], ['eyes', '👀 Eye break'], ['walk', '🚶 Walk'], ['posture', '🪑 Posture'], ['nudge', '🌙 Work-hours nudges']];
+$('soundRows').replaceChildren(...SOUND_ROWS.map(([k, label]) => {
+  const l = document.createElement('label');
+  l.className = 'chk';
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.name = `soundFor.${k}`;
+  const t = document.createElement('span');
+  t.textContent = label;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = '▶';
+  b.title = 'Play this sound';
+  b.onclick = () => window.BuddySounds.play(k === 'nudge' ? 'overtime' : k, Number(form.elements.soundVolume.value));
+  l.append(cb, t, b);
+  return l;
+}));
 
 // ---------- settings form ----------
 let formDirty = false;
@@ -85,7 +198,8 @@ const form = $('settingsForm');
 function fillForm(settings) {
   for (const el of form.elements) {
     if (!el.name) continue;
-    const val = el.name.startsWith('enabled.') ? settings.enabled[el.name.split('.')[1]] : settings[el.name];
+    const [group, key] = el.name.split('.');
+    const val = key ? (settings[group] || {})[key] : settings[el.name];
     if (el.type === 'checkbox') el.checked = !!val;
     else el.value = val;
   }
@@ -93,11 +207,12 @@ function fillForm(settings) {
 form.addEventListener('input', () => { formDirty = true; $('saved').textContent = ''; });
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const out = { enabled: { ...S.settings.enabled } };
+  const out = { enabled: { ...S.settings.enabled }, soundFor: { ...S.settings.soundFor } };
   for (const el of form.elements) {
     if (!el.name) continue;
-    const v = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value;
-    if (el.name.startsWith('enabled.')) out.enabled[el.name.split('.')[1]] = v;
+    const v = el.type === 'checkbox' ? el.checked : (el.type === 'number' || el.type === 'range') ? Number(el.value) : el.value;
+    const [group, key] = el.name.split('.');
+    if (key) out[group][key] = v;
     else out[el.name] = v;
   }
   formDirty = false;
@@ -118,6 +233,14 @@ $('pauseSel').onchange = async (e) => {
   e.target.value = '';
 };
 $('resumeBtn').onclick = async () => render(await window.sip.resume());
+$('exportCsv').onclick = async () => {
+  const file = await window.sip.exportCSV();
+  $('exported').textContent = file ? `Saved to ${file}` : '';
+};
+$('tryOvertime').onclick = () => window.sip.preview('overtime');
+$('tryNobreak').onclick = () => window.sip.preview('nobreak');
+$('checkUpdates').onclick = async () => { $('updateText').textContent = 'Checking for updates…'; renderUpdate(await window.sip.checkUpdates()); };
+$('installUpdate').onclick = () => window.sip.installUpdate();
 
 document.querySelectorAll('.tab').forEach((t) => {
   t.onclick = () => {

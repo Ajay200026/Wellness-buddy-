@@ -22,6 +22,13 @@ Everything is stored **locally** on your computer (no account, no cloud, no trac
 - Dashboard: daily water ring, drink log with undo, eye/move break counts, goal streak, 7-day chart, settings.
 - Starts with Windows/macOS (optional).
 
+### New in 1.3
+- **Hoodie robot:** a rigged 3D robot whose hoodie changes colour per break, with its own gesture for each one: drinking from a bottle, stretching, resting its eyes, walking, sitting up straight. It celebrates when you click *Done*, dozes off when you snooze, waves hello at start-up and points at the panel when you click it. The classic white robot is still available (Settings → Robot style).
+- **Sounds:** every reminder has its own sound (water drops, a stretch whoosh, an eye-break chime, marimba steps, a posture ding), plus a jingle for *Done*. All of them are synthesized in code, so there are no audio files and no licensing. Settings: volume, on/off per reminder, quiet hours, and *read reminders out loud* using the computer's own voice.
+- **Work-hours tracking:** start time, time at the keyboard, time away, overtime and the longest stretch without a break are tracked automatically from keyboard/mouse activity. There's a *Work hours* tab with a 7-day chart, a daily log and **CSV export** for timesheets.
+- **Nudges:** after work hours BUDDY says *"Time to log off"*, and after 2 hours without a real break (adjustable) it asks you to take a walk.
+- **Automatic updates** from GitHub Releases: the Windows installer and Linux AppImage update themselves on quit. On a Mac (unsigned app) and with the portable zip / .deb, you get a notification that opens the download page.
+
 ## Download
 Get the latest version from the **[Releases page](https://github.com/Ajay200026/Wellness-buddy-/releases/latest)**:
 
@@ -55,9 +62,12 @@ npm run dist:mac   # .dmg for Apple chip + Intel (on a Mac)
 src/main.js        tray, windows, timers, idle detection, storage (Electron main process)
 src/logic.js       pure scheduling / stats logic (unit-tested)
 src/preload.js     safe bridge between UI and main process
+src/updater.js     automatic updates (electron-updater, GitHub Releases)
+renderer/sounds.js synthesized reminder sounds (Web Audio)
+renderer/models/buddy.glb  the rigged hoodie robot with its 11 animations
 renderer/buddy.*   the taskbar robot and speech bubble (SVG + CSS animations)
 renderer/panel.*   the Wellness Buddy toggle panel
-renderer/buddy3d/  real-time 3D BUDDY (Three.js) + showcase page
+renderer/buddy3d/  3D robots: hoodie-buddy.js (glTF model) and buddy3d.js (classic, built from code)
 renderer/dashboard.* dashboard and settings
 assets/            icons
 ```

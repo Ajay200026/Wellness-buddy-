@@ -13,24 +13,8 @@ function setMode(mode, colors = IDLE_COLOR) {
   robot.style.setProperty('--hoodDark', colors.dark);
 }
 
-function chime() {
-  try {
-    const ctx = new AudioContext();
-    [784, 1047].forEach((f, i) => {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      const t = ctx.currentTime + i * 0.14;
-      o.type = 'sine';
-      o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
-      o.connect(g).connect(ctx.destination);
-      o.start(t);
-      o.stop(t + 0.55);
-    });
-    setTimeout(() => ctx.close(), 1200);
-  } catch {}
+function sound(name, p = current) {
+  if (p && p.sound && window.BuddySounds) window.BuddySounds.play(name, p.volume);
 }
 
 // ---------- idle ----------
@@ -41,6 +25,11 @@ window.sip.onIdle(({ flip }) => {
   document.body.classList.toggle('flip', !!flip);
   bubble.classList.remove('show');
   setMode('idle');
+});
+
+// One-off gestures while idle (wave on first launch, point when the panel opens).
+window.sip.onGesture((g) => {
+  if (document.body.classList.contains('idle') && window.__buddy3d) window.__buddy3d.setMode(g);
 });
 
 window.sip.onStatus((s) => {
@@ -59,12 +48,12 @@ window.sip.onShow((p) => {
   $('bIcon').textContent = p.icon;
   $('bTitle').textContent = p.title;
   $('bMsg').textContent = p.message;
-  $('snoozeMin').textContent = p.snoozeMin;
+  $('laterLbl').textContent = p.laterLabel || `Remind in ${p.snoozeMin} min`;
   const extra = $('bExtra');
   extra.textContent = '';
   const done = $('btnDone');
   done.disabled = false;
-  $('doneLbl').textContent = 'Done';
+  $('doneLbl').textContent = p.doneLabel || 'Done';
 
   if (p.type === 'water') {
     const bar = document.createElement('div');
@@ -94,14 +83,15 @@ window.sip.onShow((p) => {
         clearInterval(countdown);
         done.disabled = false;
         $('doneLbl').textContent = 'Done';
-        chime();
+        sound('eyes', p);
       }
     }, 1000);
   }
 
   bubble.classList.remove('show');
   requestAnimationFrame(() => requestAnimationFrame(() => bubble.classList.add('show')));
-  if (p.sound) chime();
+  sound(p.type, p);
+  if (p.speak && window.BuddySounds) setTimeout(() => window.BuddySounds.speak(`${p.title} ${p.message}`, p.volume), 900);
 });
 
 function finish(ml) {
@@ -111,17 +101,20 @@ function finish(ml) {
   clearInterval(countdown);
   bubble.classList.remove('show');
   setMode('cheer', p);
+  sound('done', p);
   setTimeout(() => window.sip.done(p.type, p.type === 'water' ? ml || p.glassMl : 0), 1400);
 }
 
 $('btnDone').onclick = () => finish();
 $('btnLater').onclick = () => {
   if (!current) return;
-  const t = current.type;
+  const p = current;
   current = null;
   clearInterval(countdown);
   bubble.classList.remove('show');
-  setTimeout(() => window.sip.snooze(t), 250);
+  setMode('snooze', p);
+  sound('snooze', p);
+  setTimeout(() => window.sip.snooze(p.type), 1100);
 };
 $('btnClose').onclick = () => {
   if (!current) return;
@@ -165,7 +158,10 @@ const endDrag = () => {
   drag = null;
   box.classList.remove('dragging');
   window.sip.dragEnd();
-  if (!moved) window.sip.clickBuddy();
+  if (!moved) {
+    if (document.body.classList.contains('idle') && window.__buddy3d) window.__buddy3d.setMode('point');
+    window.sip.clickBuddy();
+  }
 };
 box.addEventListener('pointerup', endDrag);
 box.addEventListener('pointercancel', endDrag);

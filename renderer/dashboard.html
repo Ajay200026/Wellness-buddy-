@@ -23,6 +23,7 @@
 
 <nav>
   <button class="tab active" data-tab="today">Today</button>
+  <button class="tab" data-tab="work">Work hours</button>
   <button class="tab" data-tab="settings">Settings</button>
 </nav>
 
@@ -55,12 +56,49 @@
           <p class="hint" id="hoursHint"></p>
         </div>
 
+        <div class="panel">
+          <h2>Work today</h2>
+          <div class="stats workstats" id="workToday"></div>
+          <p class="hint" id="workHint"></p>
+        </div>
+
         <div class="panel stats" id="stats"></div>
 
         <div class="panel">
           <h2>Last 7 days</h2>
           <div class="week" id="week"></div>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-work" class="tabpane">
+    <div class="panel">
+      <h2>This week</h2>
+      <div class="stats" id="weekTotals"></div>
+    </div>
+    <div class="panel">
+      <h2>Hours at the keyboard, last 7 days</h2>
+      <div class="week hours" id="weekHours"></div>
+      <p class="hint"><span class="key in"></span> within work hours &nbsp; <span class="key ot"></span> overtime (outside work hours)</p>
+    </div>
+    <div class="panel">
+      <h2>Daily log</h2>
+      <table class="worklog">
+        <thead><tr><th>Day</th><th>Started</th><th>Last active</th><th>Active</th><th>Away</th><th>Overtime</th><th>Longest without a break</th><th>Breaks</th><th>Water</th></tr></thead>
+        <tbody id="workRows"></tbody>
+      </table>
+      <div class="formfoot">
+        <span id="exported" class="saved"></span>
+        <button id="exportCsv" class="primary">Export to CSV (Excel / Google Sheets)</button>
+      </div>
+      <p class="hint">Work time is counted automatically while you use your keyboard or mouse. Time away (5+ minutes, or a locked screen) isn't counted. Everything stays on this computer.</p>
+    </div>
+    <div class="panel">
+      <h2>Try the nudges</h2>
+      <div class="quick">
+        <button id="tryOvertime">🌙 "Time to log off"</button>
+        <button id="tryNobreak">⏸️ "No break for 2 hours"</button>
       </div>
     </div>
   </section>
@@ -93,12 +131,34 @@
         <label>End <input type="time" name="workEnd" /></label>
         <label class="chk"><input type="checkbox" name="workdaysOnly" /> Weekdays only</label>
         <label>Away time that counts as a break (min) <input type="number" name="idleResetMin" min="1" max="60" /></label>
+        <label class="chk"><input type="checkbox" name="workNudges" /> Nudge me to log off after work hours, and when I skip breaks</label>
+        <label>Warn after working without a break for (min) <input type="number" name="noBreakWarnMin" min="30" max="300" step="15" /></label>
+      </fieldset>
+      <fieldset>
+        <legend>Sounds</legend>
+        <label class="chk"><input type="checkbox" name="sound" /> Play a sound with each reminder</label>
+        <label>Volume <input type="range" name="soundVolume" min="0" max="100" step="5" /></label>
+        <div class="soundrows" id="soundRows"></div>
+        <label class="chk"><input type="checkbox" name="speak" /> Read reminders out loud (uses your computer's voice)</label>
+        <label class="chk"><input type="checkbox" name="quietHours" /> Quiet hours (no sound)</label>
+        <label>From <input type="time" name="quietStart" /></label>
+        <label>To <input type="time" name="quietEnd" /></label>
       </fieldset>
       <fieldset>
         <legend>General</legend>
         <label class="chk"><input type="checkbox" name="showBuddy" /> Robot sits on my taskbar between reminders</label>
-        <label class="chk"><input type="checkbox" name="sound" /> Play a soft chime</label>
+        <label>Robot style
+          <select name="robotStyle">
+            <option value="hoodie">Hoodie robot (colour changes with each break)</option>
+            <option value="classic">Classic white robot</option>
+          </select>
+        </label>
         <label class="chk"><input type="checkbox" name="launchAtLogin" /> Start with my computer (Windows/macOS)</label>
+      </fieldset>
+      <fieldset>
+        <legend>Updates</legend>
+        <p class="hint" id="updateText">Checking…</p>
+        <div class="quick"><button type="button" id="checkUpdates">Check for updates</button><button type="button" id="installUpdate" class="primary" hidden>Restart and update</button></div>
       </fieldset>
       <div class="formfoot">
         <span id="saved" class="saved"></span>
@@ -108,6 +168,7 @@
     </form>
   </section>
 </main>
+<script src="sounds.js"></script>
 <script src="dashboard.js"></script>
 </body>
 </html>

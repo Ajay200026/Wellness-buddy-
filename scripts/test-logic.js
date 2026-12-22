@@ -74,4 +74,97 @@ assert.strictEqual(week.length, 7);
 assert.strictEqual(week[6].water, 2000);
 assert.strictEqual(week[5].breaks, 5);
 
+// ---------- sounds ----------
+const snd = L.mergeSettings({});
+const noon = new Date(2026, 11, 21, 12);
+assert.ok(L.soundAllowed(snd, 'water', noon));
+assert.ok(!L.soundAllowed({ ...snd, sound: false }, 'water', noon));
+assert.ok(!L.soundAllowed({ ...snd, soundVolume: 0 }, 'water', noon));
+assert.ok(!L.soundAllowed(L.mergeSettings({ soundFor: { eyes: false } }), 'eyes', noon));
+assert.ok(L.soundAllowed(L.mergeSettings({ soundFor: { eyes: false } }), 'water', noon));
+assert.ok(!L.soundAllowed(L.mergeSettings({ soundFor: { nudge: false } }), 'overtime', noon));
+const quiet = L.mergeSettings({ quietHours: true, quietStart: '20:00', quietEnd: '08:00' });
+assert.ok(L.soundAllowed(quiet, 'water', noon));
+assert.ok(!L.soundAllowed(quiet, 'water', new Date(2026, 11, 21, 22)));
+assert.ok(!L.soundAllowed(quiet, 'water', new Date(2026, 11, 21, 7)));
+assert.strictEqual(L.mergeSettings({ soundVolume: 500 }).soundVolume, 100);
+assert.strictEqual(L.mergeSettings({ robotStyle: 'weird' }).robotStyle, 'hoodie');
+
+// ---------- work-hours tracking ----------
+{
+  const s = L.mergeSettings({ workStart: '09:00', workEnd: '18:00', noBreakWarnMin: 60, idleResetMin: 5 });
+  const w = L.emptyWork();
+  const at = (h, m = 0) => new Date(2026, 11, 21, h, m).getTime(); // a Monday
+  // idle user is not tracked
+  assert.strictEqual(L.trackWork(w, s, { idleSec: 600, now: at(9) }), null);
+  assert.strictEqual(w.first, null);
+  // 59 minutes of work: no nudge yet
+  let t = at(9);
+  const nudges = [];
+  for (let i = 0; i < 59 * 4; i++, t += 15000) { const n = L.trackWork(w, s, { idleSec: 3, now: t }); if (n) nudges.push(n); }
+  assert.deepStrictEqual(nudges, []);
+  assert.strictEqual(w.first, at(9));
+  assert.strictEqual(w.activeSec, 59 * 60);
+  // a few more minutes: the no-break nudge fires once
+  for (let i = 0; i < 8; i++, t += 15000) { const n = L.trackWork(w, s, { idleSec: 3, now: t }); if (n) nudges.push(n); }
+  assert.deepStrictEqual(nudges, ['nobreak']);
+  // and not again straight away
+  assert.strictEqual(L.trackWork(w, s, { idleSec: 3, now: t }), null);
+  // stepping away for 5+ min resets the no-break count but keeps the longest
+  L.trackWork(w, s, { idleSec: 400, now: t + 400000 });
+  assert.strictEqual(w.sinceBreakSec, 0);
+  assert.ok(w.longestNoBreakSec >= 60 * 60);
+  // a real break also resets it
+  w.sinceBreakSec = 999; L.noteBreak(w); assert.strictEqual(w.sinceBreakSec, 0);
+  // locked screen: not active
+  const before = w.activeSec;
+  L.trackWork(w, s, { idleSec: 0, locked: true, now: at(12) });
+  assert.strictEqual(w.activeSec, before);
+
+  // overtime: after 18:00 with a day's work behind you
+  const o = L.emptyWork();
+  o.activeSec = 7 * 3600; o.first = at(9); o.sinceBreakSec = 0;
+  assert.strictEqual(L.trackWork(o, s, { idleSec: 1, now: at(17, 50) }), null);
+  assert.strictEqual(L.trackWork(o, s, { idleSec: 1, now: at(18, 5) }), 'overtime');
+  assert.strictEqual(o.overtimeSec, 15);
+  assert.strictEqual(L.trackWork(o, s, { idleSec: 1, now: at(18, 10) }), null); // waits 30 min
+  assert.strictEqual(L.trackWork(o, s, { idleSec: 1, now: at(18, 36) }), 'overtime');
+  o.overtimeNudge = 'done';
+  assert.strictEqual(L.trackWork(o, s, { idleSec: 1, now: at(19, 30) }), null);
+  // a short day (under 1h in hours) doesn't nag about logging off
+  const shortDay = L.emptyWork();
+  assert.strictEqual(L.trackWork(shortDay, s, { idleSec: 1, now: at(19) }), null);
+  // nudges can be switched off
+  const off2 = L.emptyWork(); off2.activeSec = 8 * 3600;
+  assert.strictEqual(L.trackWork(off2, { ...s, workNudges: false }, { idleSec: 1, now: at(19) }), null);
+  // overnight shifts never get the log-off nudge
+  assert.ok(!L.afterWorkEnd(L.mergeSettings({ workStart: '22:00', workEnd: '06:00' }), new Date(at(7))));
+
+  // summary + nudge text
+  const sum = L.workSummary(w);
+  assert.ok(sum.awaySec >= 0 && sum.activeSec > 0);
+  const r = L.buildReminder('overtime', 0, { work: '8h 05m' });
+  assert.ok(r.message.includes('8h 05m') && r.nudge && r.icon === '🌙');
+  const nb = L.buildReminder('nobreak', 0, { streak: '2h 00m' });
+  assert.ok(nb.title.includes('2h 00m'));
+  assert.strictEqual(L.fmtDur(3900), '1h 05m');
+  assert.strictEqual(L.fmtDur(600), '10 min');
+}
+
+// old days without a work record still load, and CSV export works
+{
+  const d = { days: { '2026-12-20': { water: [{ t: 1, ml: 500 }], walk: 1 } } };
+  const day = L.getDay(d, '2026-12-21');
+  day.work.first = new Date(2026, 11, 21, 9, 0).getTime();
+  day.work.last = new Date(2026, 11, 21, 17, 30).getTime();
+  day.work.activeSec = 7 * 3600;
+  const csv = L.toCSV(d).trim().split('\n');
+  assert.strictEqual(csv.length, 3);
+  assert.ok(csv[0].startsWith('date,start,end,active_hours'));
+  assert.ok(csv[1].startsWith('2026-12-20,,,0.00'));
+  assert.ok(csv[2].startsWith('2026-12-21,09:00,17:30,7.00,1.50,0.00'));
+  const wk = L.lastNDays(d, 7, new Date(2026, 11, 21, 12));
+  assert.strictEqual(wk[6].activeSec, 7 * 3600);
+}
+
 console.log('All logic tests passed');
