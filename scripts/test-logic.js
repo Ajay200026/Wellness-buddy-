@@ -1,7 +1,9 @@
 const assert = require('assert');
 const L = require('../src/logic');
 
-const s = L.mergeSettings({ workStart: '09:00', workEnd: '18:00', workdaysOnly: true, gapMin: 0 });
+// scheduler tests use fixed intervals (independent of the recommended defaults)
+const FIXED = { waterEveryMin: 45, stretchEveryMin: 60, eyesEveryMin: 20, walkEveryMin: 90, postureEveryMin: 60, defaultsVersion: 2 };
+const s = L.mergeSettings({ ...FIXED, workStart: '09:00', workEnd: '18:00', workdaysOnly: true, gapMin: 0 });
 const mon10 = new Date(2026, 11, 21, 10, 0); // Monday
 assert.ok(L.isWorkTime(s, mon10));
 assert.ok(!L.isWorkTime(s, new Date(2026, 11, 26, 10, 0)), 'Saturday');
@@ -26,7 +28,7 @@ sch.complete('walk', t0 + 90 * M);
 assert.strictEqual(sch.due(t0 + 91 * M), null, 'walk resets everything but water');
 
 // quiet gap between popups
-const g = new L.Scheduler(L.mergeSettings({ gapMin: 2 }), t0);
+const g = new L.Scheduler(L.mergeSettings({ ...FIXED, gapMin: 2 }), t0);
 g.complete('water', t0 + 45 * M);
 g.next.eyes = t0;
 assert.strictEqual(g.due(t0 + 46 * M, mon10), null, 'quiet gap');
@@ -168,3 +170,20 @@ assert.strictEqual(L.mergeSettings({ robotStyle: 'weird' }).robotStyle, 'hoodie'
 }
 
 console.log('All logic tests passed');
+
+// ---- 1.4: recommended defaults and migration ----
+{
+  const assert = require('assert');
+  const L2 = require('../src/logic');
+  const fresh = L2.mergeSettings({});
+  assert.strictEqual(fresh.walkEveryMin, 30);
+  assert.strictEqual(fresh.eyesEveryMin, 20);
+  // untouched old defaults move to the new ones; user-changed values stay
+  const old = L2.mergeSettings({ waterEveryMin: 45, walkEveryMin: 90, postureEveryMin: 50, noBreakWarnMin: 120 });
+  assert.deepStrictEqual([old.waterEveryMin, old.walkEveryMin, old.postureEveryMin, old.noBreakWarnMin], [60, 30, 50, 90]);
+  // once migrated, the user's choice of 90 is kept
+  const again = L2.mergeSettings({ ...old, walkEveryMin: 90 });
+  assert.strictEqual(again.walkEveryMin, 90);
+  for (const t of L2.TYPES) assert.ok(L2.buildReminder(t).why.benefit, t);
+  console.log('Recommended defaults tests passed');
+}

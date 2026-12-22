@@ -45,6 +45,9 @@ select, input[type=number], input[type=time] { border: 1px solid var(--line); bo
 .nx .ic { font-size: 22px; }
 .nx div { flex: 1; display: flex; flex-direction: column; }
 .nx small { color: var(--muted); }
+.nx .why { margin: 4px 0 0; font-size: 12px; line-height: 1.4; color: #3f6b50; }
+.nx .why cite { display: block; font-style: normal; color: var(--muted); font-size: 11px; }
+.nx .why cite::before { content: 'Source: '; }
 .hint { color: var(--muted); font-size: 12px; margin: 10px 0 0; line-height: 1.45; }
 
 .stats { display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; }

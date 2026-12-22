@@ -19,7 +19,7 @@ const PRELOAD = path.join(__dirname, 'preload.js');
 // 31 px above its feet, so the legs hang over the top edge of the taskbar.
 const IDLE_W = 180;
 const ALERT_W = 560;
-const WIN_H = 250;
+const WIN_H = 280;
 const SEAT_FROM_BOTTOM = 31;
 const PANEL_W = 340;
 const PANEL_H = 520;
@@ -75,6 +75,8 @@ function state() {
   return {
     settings,
     meta: L.META,
+    why: L.HEALTH_WHY,
+    recommended: L.RECOMMENDED,
     types: L.TYPES,
     today: { ...today, waterMl: L.totalWater(today), workSummary: L.workSummary(today.work) },
     nudgeMeta: L.NUDGE_META,

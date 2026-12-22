@@ -9,11 +9,12 @@ const DEFAULT_SETTINGS = {
   dailyGoalMl: 2000,
   glassMl: 250,
   bottleMl: 500,
-  waterEveryMin: 45,
-  stretchEveryMin: 60,
-  eyesEveryMin: 20,
-  walkEveryMin: 90,
-  postureEveryMin: 60,
+  // Recommended timings (see HEALTH_WHY below for the research behind them)
+  waterEveryMin: 60, // a glass an hour ≈ 2 L over a work day
+  stretchEveryMin: 60, // hourly active micro-break
+  eyesEveryMin: 20, // 20-20-20 rule
+  walkEveryMin: 30, // move a few minutes every 30 min of sitting
+  postureEveryMin: 45, // change / check position between walks
   snoozeMin: 10,
   gapMin: 2, // minimum quiet time between two different popups
   workStart: '09:00',
@@ -35,7 +36,8 @@ const DEFAULT_SETTINGS = {
   quietEnd: '08:00',
   // work-hours tracking
   workNudges: true, // "time to log off" and "no break for 2 hours" nudges
-  noBreakWarnMin: 120,
+  noBreakWarnMin: 90,
+  defaultsVersion: 2,
 };
 
 // Nudges from the work-hours tracker. They use the same speech bubble as breaks.
@@ -53,6 +55,39 @@ const NUDGE_META = {
   overtime: { name: 'Log off', short: 'Log off', icon: '🌙', color: '#3b4a8c', dark: '#2a3670' },
   nobreak: { name: 'Take a break', short: 'Break', icon: '⏸️', color: '#e5484d', dark: '#c0343a' },
 };
+
+// Why each break matters: what it helps reduce, and where that comes from.
+// Shown in the speech bubble (benefit) and on the dashboard (both lines).
+const HEALTH_WHY = {
+  water: {
+    benefit: 'Prevents the headaches, tiredness and poor focus that start at just 1–2% dehydration.',
+    source: 'Studies on mild dehydration and concentration (Univ. of Connecticut, 2011–2012)',
+  },
+  stretch: {
+    benefit: 'Reduces neck, shoulder and back pain. Active breaks cut new neck pain in office workers from 44% to 17%.',
+    source: 'Randomised trial of active breaks in office workers',
+  },
+  eyes: {
+    benefit: 'Reduces digital eye strain: dry or tired eyes, blurry vision and screen headaches.',
+    source: '20-20-20 rule, American Optometric Association',
+  },
+  walk: {
+    benefit: 'Lowers blood sugar and blood pressure. 5 min of walking every 30 min cut sugar spikes by 58% vs. sitting all day.',
+    source: 'Columbia University study, 2023',
+  },
+  posture: {
+    benefit: 'Eases back, neck and shoulder strain and keeps blood flowing. Change position every 20–30 min.',
+    source: 'Cornell University ergonomics (20-8-2 sit-stand-move rule)',
+  },
+  nobreak: {
+    benefit: 'Long unbroken sitting raises blood sugar and blood pressure. A 5-minute walk resets it.',
+    source: 'Columbia University study, 2023',
+  },
+};
+
+// Defaults from before 1.4. A saved value still equal to the old default was never
+// changed by the user, so it moves to the new recommended value.
+const OLD_DEFAULTS = { waterEveryMin: 45, walkEveryMin: 90, postureEveryMin: 60, noBreakWarnMin: 120 };
 
 const CONTENT = {
   water: {
@@ -85,9 +120,9 @@ const CONTENT = {
   walk: {
     title: 'Walk Break!',
     messages: [
-      'Stand up and take a 2-minute walk. Refill your water bottle on the way!',
-      'Walk to a window and back. Your legs and back will thank you.',
-      'Take a short walk, or use the stairs for one floor.',
+      'Stand up and walk for 3–5 minutes. Refill your water bottle on the way!',
+      'Walk to a window and back, or take the stairs for one floor. Even 2 minutes helps.',
+      'Time to move! A few minutes of walking now keeps your blood sugar and energy steady.',
     ],
   },
   posture: {
@@ -116,6 +151,11 @@ const CONTENT = {
 
 function mergeSettings(saved) {
   saved = saved || {};
+  saved = { ...saved };
+  if ((saved.defaultsVersion || 1) < DEFAULT_SETTINGS.defaultsVersion) {
+    for (const [k, v] of Object.entries(OLD_DEFAULTS)) if (saved[k] === v) delete saved[k];
+    saved.defaultsVersion = DEFAULT_SETTINGS.defaultsVersion;
+  }
   const s = { ...DEFAULT_SETTINGS, ...saved };
   const en = { ...(saved.enabled || {}) };
   // migrate settings from v1 (which had a single "move" reminder)
@@ -385,6 +425,7 @@ function buildReminder(type, seed = Math.random(), vars = {}) {
     title: fill(c.title),
     message: fill(pick(c.messages, seed)),
     countdown: c.countdown || 0,
+    why: HEALTH_WHY[type] || null,
     nudge: NUDGES.includes(type),
     ...(META[type] || NUDGE_META[type]),
   };
@@ -442,6 +483,8 @@ function fmtMin(ms) {
 }
 
 module.exports = {
+  HEALTH_WHY,
+  RECOMMENDED: { waterEveryMin: 60, stretchEveryMin: 60, eyesEveryMin: 20, walkEveryMin: 30, postureEveryMin: 45, noBreakWarnMin: 90 },
   TYPES, PRIORITY, NUDGES, DEFAULT_SETTINGS, META, NUDGE_META, CONTENT,
   mergeSettings, dayKey, getDay, totalWater, breaksCount, isWorkTime, inWindow, Scheduler,
   pick, buildReminder, lastNDays, streak, fmtMin, fmtDur,

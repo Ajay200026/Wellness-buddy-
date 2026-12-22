@@ -53,6 +53,15 @@ function render(s) {
     const sm = document.createElement('small');
     sm.textContent = `every ${settings[t + 'EveryMin']} min · ${label(t)}`;
     txt.append(b, sm);
+    if (s.why && s.why[t]) {
+      const w = document.createElement('p');
+      w.className = 'why';
+      w.textContent = s.why[t].benefit;
+      const src = document.createElement('cite');
+      src.textContent = s.why[t].source;
+      w.append(src);
+      txt.append(w);
+    }
     const btn = document.createElement('button');
     btn.textContent = 'Preview';
     btn.onclick = () => window.sip.preview(t);
@@ -233,6 +242,12 @@ $('pauseSel').onchange = async (e) => {
   e.target.value = '';
 };
 $('resumeBtn').onclick = async () => render(await window.sip.resume());
+$('useRecommended').onclick = async () => {
+  render(await window.sip.saveSettings({ ...S.settings, ...S.recommended }));
+  formDirty = false;
+  fillForm(S.settings);
+  $('saved').textContent = 'Recommended timings applied ✓';
+};
 $('exportCsv').onclick = async () => {
   const file = await window.sip.exportCSV();
   $('exported').textContent = file ? `Saved to ${file}` : '';

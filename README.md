@@ -22,6 +22,20 @@ Everything is stored **locally** on your computer (no account, no cloud, no trac
 - Dashboard: daily water ring, drink log with undo, eye/move break counts, goal streak, 7-day chart, settings.
 - Starts with Windows/macOS (optional).
 
+### New in 1.4: research-based timings
+Every reminder now says what it helps prevent, in the bubble and on the dashboard. The defaults follow the research:
+
+| Break | Default | What it helps reduce | Based on |
+|---|---|---|---|
+| 👀 Eyes | every 20 min, 20 s | Dry/tired eyes, blurry vision, screen headaches | 20-20-20 rule, American Optometric Association |
+| 🚶 Walk | every 30 min, 3–5 min | Blood sugar spikes (−58%) and blood pressure | Columbia University study, 2023 |
+| 🪑 Posture | every 45 min | Back, neck and shoulder strain | Cornell ergonomics, change position every 20–30 min |
+| 🧘 Stretch | every 60 min | Neck/shoulder pain (new neck pain 44% → 17% with active breaks) | Randomised trial in office workers |
+| 💧 Water | a glass every 60 min (≈2 L/day) | Headache, tiredness, poor focus from 1–2% dehydration | Mild-dehydration studies, Univ. of Connecticut |
+| ⏸️ No-break warning | after 90 min | Long unbroken sitting | Columbia University study, 2023 |
+
+If you never changed a timing, updating moves it to the new default; timings you set yourself are kept. *Settings → Use recommended timings* applies all of them at once. These are general wellness tips, not medical advice.
+
 ### New in 1.3
 - **Hoodie robot:** a rigged 3D robot whose hoodie changes colour per break, with its own gesture for each one: drinking from a bottle, stretching, resting its eyes, walking, sitting up straight. It celebrates when you click *Done*, dozes off when you snooze, waves hello at start-up and points at the panel when you click it. The classic white robot is still available (Settings → Robot style).
 - **Sounds:** every reminder has its own sound (water drops, a stretch whoosh, an eye-break chime, marimba steps, a posture ding), plus a jingle for *Done*. All of them are synthesized in code, so there are no audio files and no licensing. Settings: volume, on/off per reminder, quiet hours, and *read reminders out loud* using the computer's own voice.

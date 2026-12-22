@@ -47,7 +47,7 @@ body.alert .tip { display: none; }
 }
 .flip .bubble { left: auto; right: 184px; transform-origin: right 60%; transform: translateX(16px) scale(.92); }
 .bubble::before {
-  content: ""; position: absolute; left: -12px; top: 92px; width: 26px; height: 26px;
+  content: ""; position: absolute; left: -12px; top: 122px; width: 26px; height: 26px;
   background: #fff; transform: rotate(45deg); border-radius: 4px;
 }
 .flip .bubble::before { left: auto; right: -12px; }
@@ -59,6 +59,7 @@ body.alert .bubble.show { opacity: 1; transform: none; pointer-events: auto; }
 .close:hover { background: #eef2f7; }
 .btitle { position: relative; font-size: 21px; font-weight: 800; margin-right: 26px; letter-spacing: -.01em; }
 .bmsg { position: relative; font-size: 15.5px; line-height: 1.38; margin: 8px 0 6px; color: #23324a; }
+.bwhy { position: relative; font-size: 12.5px; line-height: 1.35; color: #3f7a4f; background: #eef8f0; border-radius: 10px; padding: 5px 9px; margin: 2px 0 8px; }
 .bextra { position: relative; font-size: 12.5px; color: #5d6c82; min-height: 4px; display: flex; gap: 10px; align-items: center; }
 .bextra .bar { flex: 1; height: 7px; background: #e5edf6; border-radius: 99px; overflow: hidden; }
 .bextra .fill { height: 100%; background: linear-gradient(90deg, #7fd3ff, #2f8fe0); border-radius: 99px; }

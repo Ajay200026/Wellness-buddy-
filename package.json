@@ -1,7 +1,7 @@
 {
   "name": "sipbreak",
   "productName": "Wellness Buddy",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Desktop robot buddy that sits on your taskbar and reminds you to drink water, stretch, rest your eyes, walk and fix your posture",
   "main": "src/main.js",
   "author": {
