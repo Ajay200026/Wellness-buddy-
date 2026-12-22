@@ -5,5 +5,5 @@ window.SITE = {
   feedbackFormUrl: '',
   // Your Google Apps Script web app URL (ends in /exec). When set, ratings are
   // saved straight into your Google Sheet and this replaces the options above.
-  sheetUrl: '',
+  sheetUrl: 'https://script.google.com/macros/s/AKfycbwVIAWWxn1SFQxIIPOemYlm200MD0RiN-7r0IMp5u9W0_Q_qIOxmOlLtCNbLY6EFgjSBA/exec',
 };
