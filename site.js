@@ -37,18 +37,20 @@ const stars = [1, 2, 3, 4, 5].map((n) => {
   $('.stars').append(b);
   return b;
 });
-$('#rateNote').textContent = sheetUrl ? 'Your rating and comment are sent to the developer. No sign-in needed.' : feedbackFormUrl
+$('#rateNote').textContent = sheetUrl ? 'Your rating, comment and name are sent to the developer. No sign-in needed.' : feedbackFormUrl
   ? 'Send opens a short feedback form.'
   : 'Send opens a public GitHub issue with your rating, ready to submit (GitHub account needed).';
 $('#send').onclick = async () => {
   const text = $('#comment').value.trim();
+  const name = $('#name').value.trim();
   if (sheetUrl) {
     $('#send').disabled = true;
     try {
       // Apps Script sends no CORS headers, so the reply can't be read
-      await fetch(sheetUrl, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ rating, comment: text }) });
+      await fetch(sheetUrl, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ rating, comment: text, name }) });
       $('#rateNote').textContent = 'Thank you! Your rating was sent.';
       $('#comment').value = '';
+      $('#name').value = '';
     } catch {
       $('#rateNote').textContent = "Couldn't send. Please check your connection and try again.";
       $('#send').disabled = false;
@@ -57,7 +59,7 @@ $('#send').onclick = async () => {
   }
   const url = feedbackFormUrl || `https://github.com/${REPO}/issues/new?` + new URLSearchParams({
     title: `Rating: ${rating}/5`,
-    body: `${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}\n\n${text}`,
+    body: `${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}\n\n${text}${name ? `\n\n- ${name}` : ''}`,
   });
   window.open(url, '_blank', 'noopener');
 };

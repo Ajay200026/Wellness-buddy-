@@ -39,7 +39,7 @@ button.card:hover, .card.on { border-color:var(--blue); }
 .panel h2 { margin:0 auto 6px; }
 .stars button { background:none; border:0; font-size:40px; line-height:1; cursor:pointer; color:#32425f; }
 .stars button.lit { color:#ffb400; }
-textarea { width:100%; background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:10px; font:inherit; margin-top:8px; resize:vertical; }
+input#name, textarea { width:100%; background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:10px; font:inherit; margin-top:8px; resize:vertical; }
 footer { text-align:center; padding-top:48px; padding-bottom:32px; }
 .qr { display:block; margin:8px auto; max-width:100%; height:auto; border-radius:18px; }
 .payrow { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
