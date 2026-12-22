@@ -41,6 +41,7 @@ button.card:hover, .card.on { border-color:var(--blue); }
 .stars button.lit { color:#ffb400; }
 textarea { width:100%; background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:10px; font:inherit; margin-top:8px; resize:vertical; }
 footer { text-align:center; padding-top:48px; padding-bottom:32px; }
+.qr { display:block; margin:8px auto; max-width:100%; height:auto; border-radius:18px; }
 [hidden] { display:none !important; }
 @media (max-width:760px) {
   .hero, .feature { grid-template-columns:1fr; }

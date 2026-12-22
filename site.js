@@ -22,7 +22,7 @@ fetch(`https://api.github.com/repos/${REPO}/releases/latest`)
   .catch(() => {});
 
 // rating: no server here, so it is handed to a form or a GitHub issue
-const { coffeeUrl, feedbackFormUrl } = window.SITE;
+const { feedbackFormUrl } = window.SITE;
 let rating = 0;
 const stars = [1, 2, 3, 4, 5].map((n) => {
   const b = document.createElement('button');
@@ -48,5 +48,3 @@ $('#send').onclick = () => {
   });
   window.open(url, '_blank', 'noopener');
 };
-
-if (coffeeUrl) { $('#coffeeBtn').href = coffeeUrl; $('#coffee').hidden = false; }
