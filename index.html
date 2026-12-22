@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wellness Buddy: a desk robot that reminds you to take care of yourself</title>
+<meta name="description" content="A free desktop app for Windows, Mac and Linux. A little robot on your taskbar reminds you to drink water, rest your eyes, stretch, walk and sit well.">
+<meta name="theme-color" content="#0b1220">
+<link rel="icon" href="img/icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap nav">
+  <a class="brand" href="#top"><img src="img/icon.png" alt="">Wellness Buddy</a>
+  <nav><a href="#breaks">Breaks</a><a href="#features">Features</a><a href="#rate">Rate</a><a class="btn small" href="#download">Download</a></nav>
+</header>
+
+<main id="top">
+<section class="wrap hero">
+  <div>
+    <h1>Your desk buddy for a healthier work day</h1>
+    <p class="lead">A little robot sits on your taskbar and reminds you to drink water, rest your eyes, stretch, walk and sit well, without stealing your keyboard.</p>
+    <p><a class="btn" id="heroDl" href="#download">Download free</a></p>
+    <p class="muted"><span id="version">Windows, Mac and Linux</span> · no account · your data stays on your computer</p>
+  </div>
+  <div class="stage">
+    <canvas id="buddy" width="360" height="432" aria-label="The Wellness Buddy robot"></canvas>
+    <p class="muted" id="stageHint">Pick a break below to see BUDDY act it out.</p>
+  </div>
+</section>
+
+<section class="wrap" id="breaks">
+  <h2>Six habits, one buddy</h2>
+  <p class="muted center">Click a card to watch the gesture and hear its sound.</p>
+  <div class="cards">
+    <button class="card" data-mode="eyes" data-sound="eyes"><b>👀 Rest your eyes</b><em>every 20 min</em><span>Look 20 feet away for 20 seconds to ease dry, tired eyes and screen headaches.</span></button>
+    <button class="card" data-mode="walk" data-sound="walk"><b>🚶 Walk</b><em>every 30 min</em><span>A few minutes on your feet helps keep blood sugar and blood pressure down.</span></button>
+    <button class="card" data-mode="posture" data-sound="posture"><b>🪑 Check posture</b><em>every 45 min</em><span>Changing position eases back, neck and shoulder strain.</span></button>
+    <button class="card" data-mode="stretch" data-sound="stretch"><b>🧘 Stretch</b><em>every hour</em><span>Active micro-breaks can reduce neck and shoulder pain.</span></button>
+    <button class="card" data-mode="water" data-sound="water"><b>💧 Drink water</b><em>every hour</em><span>Even mild dehydration can bring headaches, tiredness and poor focus.</span></button>
+    <button class="card" data-mode="overtime" data-sound="overtime"><b>🌙 Log off</b><em>after work</em><span>A gentle nudge when the work day is over, or when you skip breaks too long.</span></button>
+  </div>
+  <p class="muted center small-print">Based on the <a href="https://www.aoa.org/about-the-aoa/press-room/press-releases/most-americans-experience-digital-eye-strain-from-overexposure-to-computers-according-to-survey">20-20-20 rule (American Optometric Association)</a>, a <a href="https://www.cuimc.columbia.edu/node/25711">small Columbia University study on walking breaks</a>, <a href="https://ergo.human.cornell.edu/CUESitStandPrograms.html">Cornell ergonomics</a> and <a href="https://pubmed.ncbi.nlm.nih.gov/21736786/">hydration research</a>. General wellness tips, not medical advice. All timings can be changed.</p>
+</section>
+
+<section class="wrap" id="features">
+  <h2>What you get</h2>
+  <div class="feature">
+    <img src="img/reminder.png" alt="A walk reminder with Done and Remind later buttons" loading="lazy">
+    <div><h3>Friendly reminders</h3><p>A speech bubble says what to do and why it matters. Press Done or snooze it. It never takes keyboard focus, and it waits outside your work hours.</p></div>
+  </div>
+  <div class="feature flip">
+    <img src="img/dashboard.png" alt="Dashboard showing water, next reminders and work time" loading="lazy">
+    <div><h3>Water and work-hours tracking</h3><p>Daily water ring, break counts, active and away time, overtime, a 7-day view and CSV export for timesheets.</p></div>
+  </div>
+  <div class="feature">
+    <img src="img/settings.png" alt="Settings for timings and sounds" loading="lazy">
+    <div><h3>Make it yours</h3><p>Change every timing, pick sounds and volume, set quiet hours, have reminders read aloud, or switch to the classic white robot.</p></div>
+  </div>
+</section>
+
+<section class="wrap" id="download">
+  <h2>Download</h2>
+  <p class="muted center">Free. The app updates itself on Windows (installer) and Linux (AppImage).</p>
+  <div class="cards dl">
+    <div class="card" data-os="win"><b>Windows</b><a class="btn" data-file="WellnessBuddy-Setup.exe">Installer (.exe)</a><a data-file="WellnessBuddy-win-x64-portable.zip">Portable .zip</a><span>If Windows shows a blue warning: <i>More info → Run anyway</i>.</span></div>
+    <div class="card" data-os="mac"><b>Mac</b><a class="btn" data-file="WellnessBuddy-mac-arm64.dmg">Apple chip (M1 and newer)</a><a data-file="WellnessBuddy-mac-x64.dmg">Intel Mac</a><span>The app isn't signed by Apple yet. If macOS blocks it: <i>System Settings → Privacy &amp; Security → Open Anyway</i>.</span></div>
+    <div class="card" data-os="linux"><b>Linux</b><a class="btn" data-file="WellnessBuddy-linux-x86_64.AppImage">AppImage</a><a data-file="WellnessBuddy-linux-amd64.deb">.deb package</a><span>For the AppImage, allow it to run: <i>chmod +x</i>.</span></div>
+  </div>
+</section>
+
+<section class="wrap panel" id="rate">
+  <h2>Rate this app</h2>
+  <p class="muted">How is BUDDY treating you?</p>
+  <div class="stars" role="group" aria-label="Rate from 1 to 5 stars"></div>
+  <textarea id="comment" rows="3" placeholder="What do you like? What should be better? (optional)"></textarea>
+  <p><button class="btn" id="send" disabled>Send rating</button></p>
+  <p class="muted small-print" id="rateNote"></p>
+</section>
+
+<section class="wrap panel coffee" id="coffee" hidden>
+  <h2>Do you like this app?</h2>
+  <p>Wellness Buddy is free. If it helps your neck, eyes or water habit, you can buy me a coffee.</p>
+  <p><a class="btn gold" id="coffeeBtn" target="_blank" rel="noopener">☕ Buy me a coffee</a></p>
+</section>
+</main>
+
+<footer class="wrap muted">
+  <p><a href="https://github.com/Ajay200026/Wellness-buddy-">Source on GitHub</a> · <a href="https://github.com/Ajay200026/Wellness-buddy-/issues">Report a problem</a></p>
+  <p class="small-print">The app keeps your data on your computer. It connects to GitHub only to check for updates.</p>
+</footer>
+
+<script src="config.js"></script>
+<script src="sounds.js"></script>
+<script src="site.js"></script>
+<script type="module" src="stage.js"></script>
+</body>
+</html>
