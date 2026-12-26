@@ -22,6 +22,10 @@ Everything is stored **locally** on your computer (no account, no cloud, no trac
 - Dashboard: daily water ring, drink log with undo, eye/move break counts, goal streak, 7-day chart, settings.
 - Starts with Windows/macOS (optional).
 
+### New in 1.5: a livelier BUDDY
+- Greets you at start-up and when you come back, and gives a lunch and wrap-up reminder during work hours.
+- Between reminders he waves, stretches, takes a sip or shares a small tip. Turn it off in *Settings → Greetings, little moves and tips while idle*.
+
 ### New in 1.4: research-based timings
 Every reminder now says what it helps prevent, in the bubble and on the dashboard. The defaults follow the research:
 
