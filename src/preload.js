@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('sip', {
   // buddy
   onShow: (cb) => ipcRenderer.on('buddy:show', (_e, p) => cb(p)),
   onIdle: (cb) => ipcRenderer.on('buddy:idle', (_e, p) => cb(p)),
+  onSay: (cb) => ipcRenderer.on('buddy:say', (_e, p) => cb(p)),
   onGesture: (cb) => ipcRenderer.on('buddy:gesture', (_e, g) => cb(g)),
   loadModel: () => ipcRenderer.invoke('model:load'),
   onStatus: (cb) => ipcRenderer.on('buddy:status', (_e, p) => cb(p)),

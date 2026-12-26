@@ -23,6 +23,7 @@ const DEFAULT_SETTINGS = {
   idleResetMin: 5, // being away this long counts as a break for eyes/body
   sound: true,
   launchAtLogin: true,
+  chatty: true, // greetings, little moves and tips while idle
   showBuddy: true, // keep the robot sitting on the taskbar between reminders
   buddyX: null, // remembered horizontal position on the taskbar
   enabled: { water: true, stretch: true, eyes: true, walk: true, posture: true },
@@ -88,6 +89,37 @@ const HEALTH_WHY = {
 // Defaults from before 1.4. A saved value still equal to the old default was never
 // changed by the user, so it moves to the new recommended value.
 const OLD_DEFAULTS = { waterEveryMin: 45, walkEveryMin: 90, postureEveryMin: 60, noBreakWarnMin: 120 };
+
+// ---------- greetings and idle chatter ----------
+function greeting(now = new Date()) {
+  const h = now.getHours();
+  if (h >= 5 && h < 12) return 'Good morning! ☀️ Let’s have a great day';
+  if (h >= 12 && h < 17) return 'Good afternoon! 👋 I’m here for you';
+  if (h >= 17 && h < 22) return 'Good evening! 🌆 Don’t work too late';
+  return 'Working late? 🌙 Be kind to yourself';
+}
+
+// The one timed message that is due now, if any. `said` remembers today's.
+function timedMessage(settings, said, now = new Date()) {
+  const mins = now.getHours() * 60 + now.getMinutes();
+  const [eh, em] = settings.workEnd.split(':').map(Number);
+  const end = eh * 60 + em;
+  if (!isWorkTime(settings, now)) return null;
+  if (!said.lunch && mins >= 13 * 60 && mins < 14 * 60) return { key: 'lunch', text: 'Lunch time! 🍱 Eat away from the screen' };
+  if (!said.wrapup && mins >= end - 15 && mins < end) return { key: 'wrapup', text: 'Almost done! 📝 Time to wrap up' };
+  return null;
+}
+
+const TIPS = [
+  'Unclench your jaw 🙂',
+  'Drop your shoulders 🤸',
+  'Take one slow, deep breath 🌿',
+  'Blink a few times 👀',
+  'Is your water nearby? 💧',
+  'Feet flat on the floor 🦶',
+  'You’re doing great 💪',
+  'Screen at eye level? 🖥️',
+];
 
 const CONTENT = {
   water: {
@@ -483,6 +515,7 @@ function fmtMin(ms) {
 }
 
 module.exports = {
+  greeting, timedMessage, TIPS,
   HEALTH_WHY,
   RECOMMENDED: { waterEveryMin: 60, stretchEveryMin: 60, eyesEveryMin: 20, walkEveryMin: 30, postureEveryMin: 45, noBreakWarnMin: 90 },
   TYPES, PRIORITY, NUDGES, DEFAULT_SETTINGS, META, NUDGE_META, CONTENT,

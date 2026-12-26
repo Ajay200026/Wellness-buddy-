@@ -187,3 +187,19 @@ console.log('All logic tests passed');
   for (const t of L2.TYPES) assert.ok(L2.buildReminder(t).why.benefit, t);
   console.log('Recommended defaults tests passed');
 }
+
+// ---- greetings ----
+{
+  const assert = require('assert');
+  const L3 = require('../src/logic');
+  const at = (h, m = 0) => new Date(2026, 11, 21, h, m); // Monday
+  assert.ok(L3.greeting(at(9)).startsWith('Good morning'));
+  assert.ok(L3.greeting(at(14)).startsWith('Good afternoon'));
+  assert.ok(L3.greeting(at(23)).startsWith('Working late'));
+  const s3 = L3.mergeSettings({ workStart: '09:00', workEnd: '18:00' });
+  assert.strictEqual(L3.timedMessage(s3, {}, at(13, 5)).key, 'lunch');
+  assert.strictEqual(L3.timedMessage(s3, { lunch: true }, at(13, 5)), null);
+  assert.strictEqual(L3.timedMessage(s3, {}, at(17, 50)).key, 'wrapup');
+  assert.strictEqual(L3.timedMessage(s3, {}, at(11)), null);
+  console.log('Greeting tests passed');
+}

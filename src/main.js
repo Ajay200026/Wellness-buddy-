@@ -97,7 +97,7 @@ function broadcast() {
     if (w && !w.isDestroyed() && w.isVisible()) w.webContents.send('state', s);
   }
   if (buddyWin && !buddyWin.isDestroyed()) {
-    buddyWin.webContents.send('buddy:status', { waterMl: s.today.waterMl, goalMl: settings.dailyGoalMl, next: s.next });
+    buddyWin.webContents.send('buddy:status', { waterMl: s.today.waterMl, goalMl: settings.dailyGoalMl, next: s.next, chatty: settings.chatty && !scheduler.isPaused(), tips: L.TIPS });
   }
   updateTray();
 }
@@ -241,8 +241,27 @@ function nudgeExtras(type) {
   return { vars: {} };
 }
 
-function sendGesture(g) {
-  whenBuddyReady(() => { if (buddyMode === 'idle') buddyWin.webContents.send('buddy:gesture', g); });
+// A short greeting or heads-up in the small bubble above the idle robot.
+function say(text, gesture = 'wave') {
+  if (!settings.chatty || scheduler.isPaused()) return;
+  whenBuddyReady(() => { if (buddyMode === 'idle') buddyWin.webContents.send('buddy:say', { text, gesture }); });
+}
+
+let said = { day: '' };
+let wasAway = false;
+
+function chatter(idleSec) {
+  const today = L.dayKey();
+  if (said.day !== today) said = { day: today };
+  if (idleSec >= settings.idleResetMin * 60 || screenLocked) { wasAway = true; return; }
+  if (buddyMode !== 'idle') return;
+  if (wasAway) {
+    wasAway = false;
+    say('Welcome back! 👋');
+    return;
+  }
+  const m = L.timedMessage(settings, said);
+  if (m) { said[m.key] = true; say(m.text); }
 }
 
 function showAlert(type) {
@@ -444,6 +463,7 @@ function tick() {
       Object.assign(work, prev);
     }
   }
+  chatter(idle);
   broadcast();
 }
 
@@ -542,7 +562,7 @@ app.whenReady().then(() => {
 
   setInterval(tick, TICK_SEC * 1000);
   updater.init({ onChange: broadcast });
-  setTimeout(() => sendGesture('wave'), 2500); // say hello
+  setTimeout(() => { broadcast(); say(L.greeting()); }, 5000); // say hello, once the 3D robot has loaded
   // Windows can raise the taskbar above us when it is clicked; stay on top.
   if (process.platform === 'win32') setInterval(() => { if (buddyWin && buddyWin.isVisible()) buddyWin.moveTop(); }, 4000);
 

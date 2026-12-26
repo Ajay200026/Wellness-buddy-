@@ -35,11 +35,61 @@ window.sip.onGesture((g) => {
 window.sip.onStatus((s) => {
   $('tipWater').textContent = `💧 ${(s.waterMl / 1000).toFixed(1)} / ${(s.goalMl / 1000).toFixed(1)} L today`;
   $('tipNext').textContent = s.next;
+  chatty = !!s.chatty;
+  tips = s.tips || tips;
 });
+
+// ---------- idle life: greetings, little moves and tips ----------
+let chatty = false;
+let tips = [];
+let sayTimer = null;
+let restTimer = null;
+const isIdle = () => document.body.classList.contains('idle');
+
+function hush() {
+  clearTimeout(sayTimer);
+  clearTimeout(restTimer);
+  document.body.classList.remove('saying');
+}
+
+function move(gesture, ms = 5000) {
+  if (!window.__buddy3d) return;
+  clearTimeout(restTimer);
+  window.__buddy3d.setMode(gesture);
+  restTimer = setTimeout(() => { if (isIdle()) window.__buddy3d.setMode('idle'); }, ms);
+}
+
+function say(text, gesture) {
+  if (!isIdle()) return;
+  hush();
+  $('say').textContent = text;
+  document.body.classList.add('saying');
+  sayTimer = setTimeout(() => document.body.classList.remove('saying'), 7000);
+  if (gesture) move(gesture);
+}
+
+window.sip.onSay(({ text, gesture }) => say(text, gesture));
+
+const MOVES = ['wave', 'point', 'stretch', 'water', 'eyes'];
+const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
+
+// something small every 2-4 minutes; every third time with a tip
+let turns = 0;
+(function live() {
+  setTimeout(() => {
+    if (chatty && isIdle() && !drag && !document.body.classList.contains('saying')) {
+      turns += 1;
+      if (turns % 3 === 0 && tips.length) say(pickOne(tips), 'wave');
+      else move(pickOne(MOVES));
+    }
+    live();
+  }, 120000 + Math.random() * 120000);
+})();
 
 // ---------- reminder ----------
 window.sip.onShow((p) => {
   current = p;
+  hush();
   clearInterval(countdown);
   document.body.className = 'alert';
   document.body.classList.toggle('flip', !!p.flip);
